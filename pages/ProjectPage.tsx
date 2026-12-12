@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import { Project } from '../types';
 import { ProjectDetailView } from '../components/ProjectDetailView';
 import { getProjectBySlugOrId } from '../services/firestoreService';
+import { readEmbeddedProject } from '../services/embeddedData';
 import { canViewItem } from '../services/utils';
 import { useAuth } from '../contexts/AuthContext';
 import type { HomeContext } from './HomePage';
@@ -22,8 +23,11 @@ const ProjectPage: React.FC = () => {
     requireAuth,
   } = useOutletContext<HomeContext>();
 
-  const [project, setProject] = useState<Project | null>(null);
-  const [loading, setLoading] = useState(true);
+  // A server-rendered page carries the project, so it shows at once (see embeddedData)
+  const [project, setProject] = useState<Project | null>(() => (id ? readEmbeddedProject(id) : null));
+  const [loading, setLoading] = useState(() => !(id && readEmbeddedProject(id)));
+  const projectRef = useRef(project);
+  projectRef.current = project;
   usePageTitle(project ? `${project.title} by ${project.displayName || project.studentName || 'a GoBoard student'}` : loading ? 'Project' : 'Project not found');
 
   // Try to find the project in the already-loaded list first, then fall back to Firestore
@@ -39,14 +43,19 @@ const ProjectPage: React.FC = () => {
 
     // Not in the local list yet (fresh load or refresh): fetch it. Clear the previous
     // project first, and ignore a late answer for an id we've already left, so a slow
-    // request can never show the wrong project.
+    // request can never show the wrong project. The copy sent with the page shows
+    // meanwhile; it may be a few minutes old, so the fresh one replaces it.
     let cancelled = false;
-    setProject((current) => (current && (current.slug === id || current.id === id) ? current : null));
-    setLoading(true);
+    const embedded = readEmbeddedProject(id);
+    const isThis = (p: Project | null) => !!p && (p.slug === id || p.id === id);
+    const showing = isThis(projectRef.current) ? projectRef.current : embedded;
+    setProject(showing);
+    setLoading(!showing);
     getProjectBySlugOrId(id)
       .then(p => {
         if (cancelled) return;
-        setProject(p);
+        // null can also mean the request failed: keep the copy from the page then
+        if (p || !embedded) setProject(p);
         setLoading(false);
       })
       .catch(err => {

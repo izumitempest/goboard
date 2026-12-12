@@ -328,7 +328,11 @@ service cloud.firestore {
 
       allow create: if isSignedIn() &&
         voteId == request.auth.uid + '_' + request.resource.data.projectId &&
-        request.resource.data.userId == request.auth.uid;
+        request.resource.data.userId == request.auth.uid &&
+        // Authors may not vote on their own project (the paired +1 likes update
+        // is only valid when this vote doc is created in the same transaction).
+        exists(/databases/$(database)/documents/projects/$(request.resource.data.projectId)) &&
+        get(/databases/$(database)/documents/projects/$(request.resource.data.projectId)).data.authorUid != request.auth.uid;
 
       allow delete: if isSignedIn() && (
         resource.data.userId == request.auth.uid || isAdmin()
@@ -403,7 +407,10 @@ service cloud.firestore {
 
       allow create: if isSignedIn() &&
         voteId == request.auth.uid + '_' + request.resource.data.writingId &&
-        request.resource.data.userId == request.auth.uid;
+        request.resource.data.userId == request.auth.uid &&
+        // Authors may not vote on their own writing (see votes rule above).
+        exists(/databases/$(database)/documents/writings/$(request.resource.data.writingId)) &&
+        get(/databases/$(database)/documents/writings/$(request.resource.data.writingId)).data.authorUid != request.auth.uid;
 
       allow delete: if isSignedIn() && (
         resource.data.userId == request.auth.uid || isAdmin()

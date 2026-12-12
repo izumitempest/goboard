@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { getRejectionDocsPath } from '../shared/rejectionReasons';
 import { Project, Comment, ProjectUpdate, ProjectStatus, GitHubPullRequestItem } from '../types';
@@ -166,6 +166,18 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       setResubmitting(false);
     }
   };
+
+  // Which discussions the Build Journey shows; the comments section shows the rest.
+  // Until commits have loaded, commit discussions count as shown, so they don't flash.
+  const [timelineCommits, setTimelineCommits] = useState<{ loaded: boolean; shas: string[] }>({ loaded: false, shas: [] });
+  const shownInTimeline = useCallback(
+    (key: string) => {
+      if (key.startsWith('update:')) return project.updates.some((u) => `update:${u.id}` === key);
+      if (key.startsWith('commit:')) return !timelineCommits.loaded || timelineCommits.shas.includes(key.slice('commit:'.length));
+      return false;
+    },
+    [project.updates, timelineCommits]
+  );
 
   const handleAddComment = async (newComment: Comment) => {
     // Optimistic update
@@ -711,7 +723,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               <div className="flex gap-2 overflow-x-auto pb-1">
                 <button
                   onClick={() => setActiveImage(project.imageUrl)}
-                  className={`w-20 h-14 flex-shrink-0 rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${activeImage === project.imageUrl ? 'border-neutral-900 dark:border-white shadow-sm' : 'border-transparent opacity-60 hover:opacity-100'}`}
+                  className={`w-20 h-14 flex-shrink-0 rounded-xl overflow-hidden border-2 transition cursor-pointer ${activeImage === project.imageUrl ? 'border-neutral-900 dark:border-white shadow-sm' : 'border-transparent opacity-60 hover:opacity-100'}`}
                 >
                   <img src={project.imageUrl || undefined} className="w-full h-full object-cover" />
                 </button>
@@ -719,7 +731,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   <button
                     key={idx}
                     onClick={() => setActiveImage(shot)}
-                    className={`w-20 h-14 flex-shrink-0 rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${activeImage === shot ? 'border-neutral-900 dark:border-white shadow-sm' : 'border-transparent opacity-60 hover:opacity-100'}`}
+                    className={`w-20 h-14 flex-shrink-0 rounded-xl overflow-hidden border-2 transition cursor-pointer ${activeImage === shot ? 'border-neutral-900 dark:border-white shadow-sm' : 'border-transparent opacity-60 hover:opacity-100'}`}
                   >
                     <img src={shot || undefined} className="w-full h-full object-cover" />
                   </button>
@@ -765,6 +777,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             onAddComment={handleAddComment}
             onRequireAuth={onRequireAuth}
             onProfileClick={onProfileClick}
+            onCommitsChange={setTimelineCommits}
           />
 
           {/* Add Update Form */}
@@ -823,7 +836,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             onRequireAuth={onRequireAuth}
             onProfileClick={onProfileClick}
             updates={project.updates}
-            projectId={project.id}
+            shownInTimeline={shownInTimeline}
           />
 
           {/* Similar Projects */}
@@ -834,7 +847,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                  {similarProjects.map(sim => (
                     <div
                       key={sim.id}
-                      className="group rounded-2xl overflow-hidden border border-neutral-200 dark:border-neutral-800 hover:shadow-card-hover hover:border-neutral-300 dark:hover:border-neutral-700 transition-all cursor-pointer bg-white dark:bg-neutral-900"
+                      className="group rounded-2xl overflow-hidden border border-neutral-200 dark:border-neutral-800 hover:shadow-card-hover hover:border-neutral-300 dark:hover:border-neutral-700 transition cursor-pointer bg-white dark:bg-neutral-900"
                       onClick={() => onProjectClick(sim)}
                     >
                        <div className="aspect-[16/10] bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
@@ -843,7 +856,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                             alt={sim.title}
                             aspectRatio="aspect-[16/10]"
                             fallbackText={sim.title}
-                            className="transition-transform duration-500 group-hover:scale-105"
+                            className="group-hover:scale-105"
                           />
                        </div>
                        <div className="p-4">
@@ -997,7 +1010,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                     onClick={() => handleSyncGitHubRepo(true)}
                     disabled={syncingGitHub}
                     title="Sync latest commits, stars, and contributors from GitHub"
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-neutral-300 dark:hover:border-neutral-600 bg-neutral-50 dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 text-[11px] font-semibold text-neutral-700 dark:text-neutral-200 transition-all disabled:opacity-50 shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-neutral-300 dark:hover:border-neutral-600 bg-neutral-50 dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 text-[11px] font-semibold text-neutral-700 dark:text-neutral-200 transition disabled:opacity-50 shrink-0 cursor-pointer"
                   >
                     <RefreshCw className={`w-3 h-3 ${syncingGitHub ? 'animate-spin' : ''}`} />
                     {syncingGitHub ? 'Syncing' : 'Sync'}
@@ -1100,7 +1113,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                   onProfileClick?.(contributor.goboardUid);
                                 }
                               }}
-                              className={`flex items-center justify-between gap-2 p-2 rounded-xl border transition-all ${
+                              className={`flex items-center justify-between gap-2 p-2 rounded-xl border transition ${
                                 isGoBoardStudent
                                   ? 'border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/25 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer'
                                   : 'border-neutral-100 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-800/40'
@@ -1193,7 +1206,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                 href={pr.htmlUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="block p-2.5 rounded-xl border border-neutral-150 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/40 hover:border-neutral-300 dark:hover:border-neutral-700 transition-all space-y-1.5"
+                                className="block p-2.5 rounded-xl border border-neutral-150 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/40 hover:border-neutral-300 dark:hover:border-neutral-700 transition space-y-1.5"
                               >
                                 <div className="flex items-start justify-between gap-2">
                                   <div className="text-[12px] font-bold text-neutral-900 dark:text-neutral-100 line-clamp-1">
@@ -1277,7 +1290,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
       {/* Delete Confirmation Modal */}
       {showDeleteModal && profile?.isAdmin && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-float p-6 w-96 animate-fade-up">
             <h3 className="text-lg font-bold text-red-600 dark:text-red-400 mb-2">Delete Project?</h3>
             <p className="text-sm text-neutral-600 dark:text-neutral-300 mb-4">
@@ -1306,7 +1319,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
       {/* Suspend/Restore Confirmation Modal */}
       {showSuspendModal && profile?.isAdmin && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-float p-6 w-96 animate-fade-up">
             {project.isSuspended ? (
               <>
@@ -1373,7 +1386,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
       {/* Edit Description Modal */}
       {showEditDescriptionModal && user && user.uid === authorUid && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-float p-6 w-96 animate-fade-up max-h-[70vh] overflow-y-auto">
             <h3 className="text-lg font-bold text-neutral-900 dark:text-white mb-4">Edit Project Description</h3>
             <textarea
@@ -1406,7 +1419,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
       {/* Edit Details Modal (URLs + Collaboration + Image) */}
       {showEditDetailsModal && user && user.uid === authorUid && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-float p-6 w-full max-w-md animate-fade-up max-h-[80vh] overflow-y-auto">
             <h3 className="text-lg font-bold text-neutral-900 dark:text-white mb-5">Edit Project Details</h3>
 
@@ -1418,7 +1431,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   value={editedRepoUrl}
                   onChange={(e) => setEditedRepoUrl(e.target.value)}
                   placeholder="https://github.com/username/repo"
-                  className="w-full px-3.5 py-2.5 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 rounded-xl focus:ring-2 focus:ring-gouni-primary/20 focus:border-gouni-primary/40 outline-none text-sm transition-all"
+                  className="w-full px-3.5 py-2.5 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 rounded-xl focus:ring-2 focus:ring-gouni-primary/20 focus:border-gouni-primary/40 outline-none text-sm transition"
                 />
               </div>
 
@@ -1429,7 +1442,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   value={editedDemoUrl}
                   onChange={(e) => setEditedDemoUrl(e.target.value)}
                   placeholder="https://demo.example.com"
-                  className="w-full px-3.5 py-2.5 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 rounded-xl focus:ring-2 focus:ring-gouni-primary/20 focus:border-gouni-primary/40 outline-none text-sm transition-all"
+                  className="w-full px-3.5 py-2.5 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 rounded-xl focus:ring-2 focus:ring-gouni-primary/20 focus:border-gouni-primary/40 outline-none text-sm transition"
                 />
               </div>
 
@@ -1440,7 +1453,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   value={editedWebsiteUrl}
                   onChange={(e) => setEditedWebsiteUrl(e.target.value)}
                   placeholder="https://example.com"
-                  className="w-full px-3.5 py-2.5 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 rounded-xl focus:ring-2 focus:ring-gouni-primary/20 focus:border-gouni-primary/40 outline-none text-sm transition-all"
+                  className="w-full px-3.5 py-2.5 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 rounded-xl focus:ring-2 focus:ring-gouni-primary/20 focus:border-gouni-primary/40 outline-none text-sm transition"
                 />
               </div>
 
@@ -1486,7 +1499,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                             key={area}
                             type="button"
                             onClick={() => toggleEditedArea(area)}
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-all cursor-pointer ${
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition cursor-pointer ${
                               selected
                                 ? 'bg-emerald-600 text-white shadow-sm'
                                 : 'bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 border border-emerald-200 dark:border-emerald-800 hover:border-emerald-400'
@@ -1549,7 +1562,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   <button
                     type="button"
                     onClick={() => editImageInputRef.current?.click()}
-                    className="w-full border-2 border-dashed border-neutral-200 dark:border-neutral-700 rounded-xl p-6 flex flex-col items-center text-center bg-neutral-50/50 dark:bg-neutral-800/40 hover:bg-neutral-50 dark:hover:bg-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-600 transition-all cursor-pointer"
+                    className="w-full border-2 border-dashed border-neutral-200 dark:border-neutral-700 rounded-xl p-6 flex flex-col items-center text-center bg-neutral-50/50 dark:bg-neutral-800/40 hover:bg-neutral-50 dark:hover:bg-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-600 transition cursor-pointer"
                   >
                     <span className="text-[13px] font-medium text-neutral-600 dark:text-neutral-300">Upload new image</span>
                     <span className="text-[11px] text-neutral-400 dark:text-neutral-500 mt-1">PNG, JPG up to 5MB (optional)</span>
@@ -1598,10 +1611,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           />
           {/* Thumbnail strip */}
           {project.screenshots.length > 0 && (
-            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2 bg-black/60 p-2 rounded-xl backdrop-blur-sm">
+            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2 bg-black/60 p-2 rounded-xl">
               <button
                 onClick={(e) => { e.stopPropagation(); setActiveImage(project.imageUrl); }}
-                className={`w-16 h-11 rounded-lg overflow-hidden border-2 transition-all ${activeImage === project.imageUrl ? 'border-white' : 'border-transparent opacity-60 hover:opacity-100'}`}
+                className={`w-16 h-11 rounded-lg overflow-hidden border-2 transition ${activeImage === project.imageUrl ? 'border-white' : 'border-transparent opacity-60 hover:opacity-100'}`}
               >
                 <img src={project.imageUrl || undefined} className="w-full h-full object-cover" />
               </button>
@@ -1609,7 +1622,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 <button
                   key={idx}
                   onClick={(e) => { e.stopPropagation(); setActiveImage(shot); }}
-                  className={`w-16 h-11 rounded-lg overflow-hidden border-2 transition-all ${activeImage === shot ? 'border-white' : 'border-transparent opacity-60 hover:opacity-100'}`}
+                  className={`w-16 h-11 rounded-lg overflow-hidden border-2 transition ${activeImage === shot ? 'border-white' : 'border-transparent opacity-60 hover:opacity-100'}`}
                 >
                   <img src={shot || undefined} className="w-full h-full object-cover" />
                 </button>

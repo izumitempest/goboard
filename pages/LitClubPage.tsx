@@ -259,7 +259,7 @@ const LitClubPage: React.FC = () => {
             <button
               key={value}
               onClick={() => setSelectedGenre(value)}
-              className={`flex items-center gap-2.5 w-full px-3.5 py-2.5 text-[13px] font-medium rounded-xl transition-all cursor-pointer ${
+              className={`flex items-center gap-2.5 w-full px-3.5 py-2.5 text-[13px] font-medium rounded-xl transition cursor-pointer ${
                 selectedGenre === value
                   ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 shadow-sm'
                   : 'text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-white'
@@ -293,7 +293,7 @@ const LitClubPage: React.FC = () => {
             <div className="flex items-center gap-1 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-1 rounded-xl">
               <button
                 onClick={() => setSortBy('newest')}
-                className={`px-3.5 py-1.5 text-[12px] font-medium rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 text-[12px] font-medium rounded-lg flex items-center gap-1.5 transition cursor-pointer ${
                   sortBy === 'newest' ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 shadow-sm' : 'text-neutral-400 dark:text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300'
                 }`}
               >
@@ -301,7 +301,7 @@ const LitClubPage: React.FC = () => {
               </button>
               <button
                 onClick={() => setSortBy('votes')}
-                className={`px-3.5 py-1.5 text-[12px] font-medium rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 text-[12px] font-medium rounded-lg flex items-center gap-1.5 transition cursor-pointer ${
                   sortBy === 'votes' ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 shadow-sm' : 'text-neutral-400 dark:text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300'
                 }`}
               >
@@ -309,7 +309,7 @@ const LitClubPage: React.FC = () => {
               </button>
               <button
                 onClick={() => setSortBy('comments')}
-                className={`px-3.5 py-1.5 text-[12px] font-medium rounded-lg flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 text-[12px] font-medium rounded-lg flex items-center gap-1.5 transition cursor-pointer ${
                   sortBy === 'comments' ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 shadow-sm' : 'text-neutral-400 dark:text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300'
                 }`}
               >
@@ -389,7 +389,7 @@ const LitClubPage: React.FC = () => {
 
       {/* Mobile right-panel sheet */}
       {showMobileRightPanel && (
-        <div className="xl:hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm" onClick={() => setShowMobileRightPanel(false)}>
+        <div className="xl:hidden fixed inset-0 z-50 bg-black/40" onClick={() => setShowMobileRightPanel(false)}>
           <div
             className="absolute bottom-0 left-0 right-0 bg-[#fafafa] dark:bg-neutral-900 rounded-t-3xl max-h-[75vh] overflow-y-auto animate-slide-up p-6 space-y-5"
             onClick={(e) => e.stopPropagation()}
@@ -411,7 +411,7 @@ const LitClubPage: React.FC = () => {
 
       {/* Edit Notice Modal */}
       {showEditNoticeModal && profile?.isAdmin && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center">
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center">
           <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-float p-6 w-96 animate-fade-up">
             <h3 className="text-lg font-bold text-neutral-900 dark:text-white mb-4">Edit Board Notice</h3>
             <textarea

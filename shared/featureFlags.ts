@@ -1,5 +1,5 @@
 // Features that are built but not open to students yet. Flip a flag to launch.
-// Shared by the app and the server-rendered pages (api/render.ts, api/sitemap.ts),
+// Shared by the app and the server-rendered pages (api/render.ts, api/_lib/sitemapHandler.ts),
 // so both agree on what's live. Must not import other shared files.
 
 /**

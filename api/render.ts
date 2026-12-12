@@ -16,6 +16,8 @@ import {
 import { ACTIVE_QUESTS } from '../shared/questsConfig.js';
 import { BADGES, sortBadges } from '../shared/badges.js';
 import { LIT_CLUB_LIVE } from '../shared/featureFlags.js';
+import { githubProxyUrl, repoCommitsPath, repoPullsPath, TIMELINE_COMMITS_PER_PAGE } from '../shared/githubApi.js';
+import { parseRepo } from './_lib/commitDigest.js';
 
 // Server-rendered HTML for public pages (vercel.json rewrites /u/*, /project/*,
 // /writing/*, /browse and /lit-club here). Everyone gets the normal app; the HTML
@@ -106,6 +108,20 @@ function toWriting(id: string, d: any): WritingData {
 
 const isPublic = (d: any) => d && d.approvalStatus === 'approved' && d.isSuspended !== true;
 
+/** Firestore Timestamps (anywhere in the data) as ISO strings, so it can go in JSON. */
+export function plainData(value: any): any {
+  if (value === null || value === undefined) return value;
+  if (Array.isArray(value)) return value.map(plainData);
+  if (typeof value === 'object') {
+    if (typeof value.toDate === 'function') return value.toDate().toISOString();
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, plainData(v)]));
+  }
+  return value;
+}
+
+// Past this the page would get heavy; the app just loads the project as before
+const MAX_APP_DATA_CHARS = 250_000;
+
 async function loadAuthor(db: any, uid?: string): Promise<AuthorRef | null> {
   if (!uid) return null;
   const snap = await db.collection('users').doc(uid).get();
@@ -114,7 +130,7 @@ async function loadAuthor(db: any, uid?: string): Promise<AuthorRef | null> {
   return { uid, handle: d.handle || null, displayName: d.displayName };
 }
 
-async function buildPage(db: any, origin: string, kind: string, id: string): Promise<RenderedPage | null> {
+export async function buildPage(db: any, origin: string, kind: string, id: string): Promise<RenderedPage | null> {
   // Before launch, Lit Club pages render a "Coming soon" page and no writing content.
   if (!LIT_CLUB_LIVE && (kind === 'lit-club' || kind === 'writing')) {
     return renderLitClubComingSoonPage(origin);
@@ -168,7 +184,23 @@ async function buildPage(db: any, origin: string, kind: string, id: string): Pro
     }
     if (!snap || !isPublic(snap.data())) return null;
     const project = toProject(snap.id, snap.data());
-    return renderProjectPage(origin, project, await loadAuthor(db, project.authorUid));
+    const page = renderProjectPage(origin, project, await loadAuthor(db, project.authorUid));
+
+    // The project itself, so the app shows it at once instead of after a Firestore query
+    const appData = { kind: 'project', id: snap.id, data: plainData(snap.data()) };
+    if (JSON.stringify(appData).length <= MAX_APP_DATA_CHARS) page.appData = appData;
+
+    // The Build Journey's GitHub requests, started through the relay (api/github.ts)
+    // while the app is still downloading. Without a key the app asks GitHub directly, so
+    // there's nothing to preload.
+    const repo = parseRepo(project.repoUrl);
+    if (repo && process.env.GITHUB_TOKEN?.trim()) {
+      page.preloadFetches = [
+        githubProxyUrl(repoCommitsPath(repo.owner, repo.repo, 1, TIMELINE_COMMITS_PER_PAGE)),
+        githubProxyUrl(repoPullsPath(repo.owner, repo.repo)),
+      ];
+    }
+    return page;
   }
 
   if (kind === 'writing') {

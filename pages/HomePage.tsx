@@ -1,7 +1,7 @@
 import { XpLeaderboardList, type LevelScope } from '../components/XpLeaderboardList';
 import { normalizeAcademicLevel } from '../shared/profileOptions';
 import React, { useMemo, useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import { Project, Category, BoardNotice, CampaignConfig, SortOption } from '../types';
 import { ProjectCard } from '../components/ProjectCard';
 import { ProjectGridSkeleton } from '../components/Skeleton';
@@ -165,18 +165,17 @@ const HomePage: React.FC = () => {
 
   // Keep sessionStorage scroll position synchronized while user scrolls on /browse
   useEffect(() => {
-    let ticking = false;
+    // Saved once scrolling pauses: writing storage on every frame made scrolling stutter
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const handleScroll = () => {
-      if (!ticking) {
-        requestAnimationFrame(() => {
-          sessionStorage.setItem('goboard_browse_scroll_y', window.scrollY.toString());
-          ticking = false;
-        });
-        ticking = true;
-      }
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        sessionStorage.setItem('goboard_browse_scroll_y', window.scrollY.toString());
+      }, 150);
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => {
+      clearTimeout(timer);
       window.removeEventListener('scroll', handleScroll);
     };
   }, []);
@@ -361,7 +360,7 @@ const HomePage: React.FC = () => {
                     type="button"
                     onClick={() => setLevelScope(s)}
                     aria-pressed={levelScope === s}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${
                       levelScope === s
                         ? 'bg-white dark:bg-neutral-700 text-neutral-900 dark:text-white shadow-sm'
                         : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200'
@@ -492,7 +491,7 @@ const HomePage: React.FC = () => {
                 setShowOpenToContributions((prev) => !prev);
                 setShowFavorites(false);
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                 showOpenToContributions
                   ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
                   : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/80 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
@@ -519,7 +518,7 @@ const HomePage: React.FC = () => {
                   setShowFavorites((prev) => !prev);
                   setShowOpenToContributions(false);
                 }}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                   showFavorites
                     ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 border-neutral-900 dark:border-white shadow-sm'
                     : 'bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-200 border-neutral-200/80 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-850 shadow-2xs'
@@ -543,7 +542,7 @@ const HomePage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/lit-club')}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:border-neutral-300 dark:hover:border-neutral-700 transition-all cursor-pointer shadow-2xs"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:border-neutral-300 dark:hover:border-neutral-700 transition cursor-pointer shadow-2xs"
             >
               <BookOpen className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400" />
               <span>Lit Club</span>
@@ -554,7 +553,7 @@ const HomePage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/docs')}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:border-neutral-300 dark:hover:border-neutral-700 transition-all cursor-pointer shadow-2xs"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:border-neutral-300 dark:hover:border-neutral-700 transition cursor-pointer shadow-2xs"
             >
               <BookOpen className="w-3.5 h-3.5 text-amber-500" />
               <span>Docs</span>
@@ -565,7 +564,7 @@ const HomePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSortBy('newest')}
-                className={`px-2.5 py-1.5 text-[11px] font-medium rounded-lg flex items-center gap-1 transition-all cursor-pointer ${
+                className={`px-2.5 py-1.5 text-[11px] font-medium rounded-lg flex items-center gap-1 transition cursor-pointer ${
                   sortBy === 'newest'
                     ? 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white shadow-sm font-semibold'
                     : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200'
@@ -576,7 +575,7 @@ const HomePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSortBy('votes')}
-                className={`px-2.5 py-1.5 text-[11px] font-medium rounded-lg flex items-center gap-1 transition-all cursor-pointer ${
+                className={`px-2.5 py-1.5 text-[11px] font-medium rounded-lg flex items-center gap-1 transition cursor-pointer ${
                   sortBy === 'votes'
                     ? 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white shadow-sm font-semibold'
                     : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200'
@@ -587,7 +586,7 @@ const HomePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSortBy('comments')}
-                className={`px-2.5 py-1.5 text-[11px] font-medium rounded-lg flex items-center gap-1 transition-all cursor-pointer ${
+                className={`px-2.5 py-1.5 text-[11px] font-medium rounded-lg flex items-center gap-1 transition cursor-pointer ${
                   sortBy === 'comments'
                     ? 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white shadow-sm font-semibold'
                     : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200'
@@ -627,19 +626,15 @@ const HomePage: React.FC = () => {
         {!firestoreReady ? (
           <ProjectGridSkeleton count={6} />
         ) : filteredProjects.length > 0 ? (
-          <motion.div
-            layout
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10"
-          >
-            <AnimatePresence mode="popLayout">
+          // No `layout` animation here: it re-measured every card on each keystroke
+          // and filter change. Cards just fade up when they first appear.
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
               {filteredProjects.map((project) => (
                 <motion.div
-                  layout
                   key={project.id}
-                  initial={{ opacity: 0, y: 16, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.15 } }}
-                  transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
                 >
                   <ProjectCard
                     project={project}
@@ -652,8 +647,7 @@ const HomePage: React.FC = () => {
                   />
                 </motion.div>
               ))}
-            </AnimatePresence>
-          </motion.div>
+          </div>
         ) : (
           <div className="text-center py-24">
             <div className="w-16 h-16 mx-auto mb-4 bg-neutral-100 rounded-2xl flex items-center justify-center">
@@ -696,7 +690,7 @@ const HomePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLeaderboardTab('xp')}
-                  className={`px-2 py-1 rounded-md text-[10px] font-semibold transition-all cursor-pointer ${
+                  className={`px-2 py-1 rounded-md text-[10px] font-semibold transition cursor-pointer ${
                     leaderboardTab === 'xp'
                       ? 'bg-white dark:bg-neutral-700 text-neutral-900 dark:text-white shadow-sm'
                       : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200'
@@ -707,7 +701,7 @@ const HomePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setLeaderboardTab('builders')}
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold transition-all cursor-pointer ${
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold transition cursor-pointer ${
                     leaderboardTab === 'builders'
                       ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 shadow-sm'
                       : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200'
@@ -802,7 +796,7 @@ const HomePage: React.FC = () => {
             <div className="flex flex-wrap gap-2">
               {trendingTechs.length > 0 ? (
                 trendingTechs.map(({ tech, count }) => (
-                  <span key={tech} className="px-3 py-1.5 bg-neutral-50 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 text-[12px] font-medium rounded-lg border border-neutral-100 dark:border-neutral-700 hover:border-neutral-300 dark:hover:border-neutral-600 hover:bg-white dark:hover:bg-neutral-750 transition-all cursor-default" title={`${count} project${count !== 1 ? 's' : ''}`}>
+                  <span key={tech} className="px-3 py-1.5 bg-neutral-50 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 text-[12px] font-medium rounded-lg border border-neutral-100 dark:border-neutral-700 hover:border-neutral-300 dark:hover:border-neutral-600 hover:bg-white dark:hover:bg-neutral-750 transition cursor-default" title={`${count} project${count !== 1 ? 's' : ''}`}>
                     {tech} <span className="text-neutral-400 dark:text-neutral-500 text-[11px]">({count})</span>
                   </span>
                 ))
@@ -826,7 +820,7 @@ const HomePage: React.FC = () => {
 
       {/* Mobile right-panel slide-up sheet */}
       {showMobileRightPanel && (
-        <div className="xl:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" onClick={() => setShowMobileRightPanel(false)}>
+        <div className="xl:hidden fixed inset-0 z-50 bg-black/60" onClick={() => setShowMobileRightPanel(false)}>
           <div
             className="absolute bottom-0 left-0 right-0 bg-[#fafafa] dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 rounded-t-3xl max-h-[75vh] overflow-y-auto animate-slide-up p-6 space-y-5 border-t border-neutral-200 dark:border-neutral-800"
             onClick={(e) => e.stopPropagation()}
@@ -855,7 +849,7 @@ const HomePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setLeaderboardTab('xp')}
-                    className={`px-2 py-1 rounded-md text-[10px] font-semibold transition-all cursor-pointer ${
+                    className={`px-2 py-1 rounded-md text-[10px] font-semibold transition cursor-pointer ${
                       leaderboardTab === 'xp'
                         ? 'bg-white dark:bg-neutral-700 text-neutral-900 dark:text-white shadow-sm'
                         : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200'
@@ -866,7 +860,7 @@ const HomePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setLeaderboardTab('builders')}
-                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold transition-all cursor-pointer ${
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold transition cursor-pointer ${
                       leaderboardTab === 'builders'
                         ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 shadow-sm'
                         : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200'
@@ -963,7 +957,7 @@ const HomePage: React.FC = () => {
 
       {/* Edit Board Notice Modal */}
       {showEditNoticeModal && profile?.isAdmin && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-float p-6 w-96 animate-fade-up text-neutral-900 dark:text-neutral-100">
             <h3 className="text-lg font-bold text-neutral-900 dark:text-white mb-4">Edit Board Notice</h3>
             <textarea

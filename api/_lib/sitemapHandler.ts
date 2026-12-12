@@ -1,7 +1,7 @@
-import { buildSitemapXml, type SitemapEntry } from './_lib/sitemap.js';
-import { LIT_CLUB_LIVE } from '../shared/featureFlags.js';
+import { buildSitemapXml, type SitemapEntry } from './sitemap.js';
+import { LIT_CLUB_LIVE } from '../../shared/featureFlags.js';
 
-// /sitemap.xml (rewritten here by vercel.json): public pages, approved projects and
+// /sitemap.xml, served by api/site.ts (vercel.json rewrites it there): public pages, approved projects and
 // writings, and every claimed profile handle. Cached for an hour at the edge.
 
 function iso(value: any): string | null {
@@ -25,7 +25,7 @@ export default async function handler(req: any, res: any) {
   ];
 
   try {
-    const adminMod = await import('./_lib/admin.js');
+    const adminMod = await import('./admin.js');
     if (adminMod.hasServiceAccountCredentials()) {
       const db = adminMod.getAdminDb();
       const [projects, writings, handles] = await Promise.all([

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle, XCircle, AlertTriangle, Info, X } from 'lucide-react';
 
 type ToastType = 'success' | 'error' | 'warning' | 'info';
@@ -58,7 +58,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string)
           onDismiss(toast.id);
         }
       }}
-      className={`flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-card text-[13px] font-medium backdrop-blur-md cursor-grab active:cursor-grabbing select-none ${BG[toast.type]}`}
+      className={`flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-card text-[13px] font-medium cursor-grab active:cursor-grabbing select-none ${BG[toast.type]}`}
     >
       {ICONS[toast.type]}
       <span className="flex-grow leading-snug">{toast.message}</span>

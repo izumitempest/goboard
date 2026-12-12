@@ -194,7 +194,7 @@ const LeaderboardPage: React.FC = () => {
       {/* Your position, pinned */}
       {inThisBoard && profile && myRank !== null && !meVisible && (
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[min(46rem,calc(100%-2rem))] z-30">
-          <ol className="rounded-2xl border border-amber-300 dark:border-amber-800 bg-white/95 dark:bg-neutral-900/95 backdrop-blur shadow-lg overflow-hidden">
+          <ol className="rounded-2xl border border-amber-300 dark:border-amber-800 bg-white/95 dark:bg-neutral-900/95 shadow-lg overflow-hidden">
             <Row
               entry={{
                 uid: profile.uid,

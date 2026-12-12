@@ -54,7 +54,7 @@ export const StatsPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 flex flex-col font-sans transition-colors duration-200">
       {/* ── Top Navigation Bar ── */}
-      <header className="sticky top-0 z-30 bg-white/80 dark:bg-neutral-900/80 backdrop-blur-md border-b border-neutral-200 dark:border-neutral-800">
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-neutral-900/95 border-b border-neutral-200 dark:border-neutral-800">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Link aria-label="Return to GoBoard"
@@ -260,7 +260,7 @@ export const StatsPage: React.FC = () => {
                             </div>
                             <div className="w-full h-3 rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
                               <div
-                                className="h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-400 transition-all duration-500"
+                                className="h-full rounded-full bg-gradient-to-r from-amber-500 to-amber-400 transition-[width] duration-500"
                                 style={{ width: `${Math.max(percent, 6)}%` }}
                               />
                             </div>

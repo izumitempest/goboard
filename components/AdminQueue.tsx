@@ -871,7 +871,7 @@ export const AdminQueue: React.FC<AdminQueueProps> = ({
       <div className="flex flex-wrap items-center gap-1 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-1.5 rounded-2xl mb-6 w-fit">
         <button
           onClick={() => setActiveTab('analytics')}
-          className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-xl transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-xl transition cursor-pointer ${
             activeTab === 'analytics'
               ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 shadow-sm'
               : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -884,7 +884,7 @@ export const AdminQueue: React.FC<AdminQueueProps> = ({
 
         <button
           onClick={() => setActiveTab('design-campaign')}
-          className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-xl transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-xl transition cursor-pointer ${
             activeTab === 'design-campaign'
               ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 shadow-sm'
               : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -907,7 +907,7 @@ export const AdminQueue: React.FC<AdminQueueProps> = ({
 
         <button
           onClick={() => setActiveTab('exam-papers')}
-          className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-xl transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-xl transition cursor-pointer ${
             activeTab === 'exam-papers'
               ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 shadow-sm'
               : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -930,7 +930,7 @@ export const AdminQueue: React.FC<AdminQueueProps> = ({
 
         <button
           onClick={() => setActiveTab('id-verification')}
-          className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-xl transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-xl transition cursor-pointer ${
             activeTab === 'id-verification'
               ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 shadow-sm'
               : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -953,7 +953,7 @@ export const AdminQueue: React.FC<AdminQueueProps> = ({
 
         <button
           onClick={() => setActiveTab('payday')}
-          className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-xl transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-xl transition cursor-pointer ${
             activeTab === 'payday'
               ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 shadow-sm'
               : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -976,7 +976,7 @@ export const AdminQueue: React.FC<AdminQueueProps> = ({
 
         <button
           onClick={() => setActiveTab('projects')}
-          className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-xl transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-xl transition cursor-pointer ${
             activeTab === 'projects'
               ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 shadow-sm'
               : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -999,7 +999,7 @@ export const AdminQueue: React.FC<AdminQueueProps> = ({
 
         <button
           onClick={() => setActiveTab('literature')}
-          className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-xl transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-xl transition cursor-pointer ${
             activeTab === 'literature'
               ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 shadow-sm'
               : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -1022,7 +1022,7 @@ export const AdminQueue: React.FC<AdminQueueProps> = ({
 
         <button
           onClick={() => setActiveTab('xp-history')}
-          className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-xl transition-all cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2 text-[13px] font-semibold rounded-xl transition cursor-pointer ${
             activeTab === 'xp-history'
               ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 shadow-sm'
               : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -1217,7 +1217,7 @@ export const AdminQueue: React.FC<AdminQueueProps> = ({
                           </div>
                           <div className="w-full h-2.5 rounded-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
                             <div
-                              className="h-full rounded-full bg-amber-500 transition-all duration-300"
+                              className="h-full rounded-full bg-amber-500 transition duration-300"
                               style={{ width: `${Math.max(percent, 8)}%` }}
                             />
                           </div>
@@ -1390,7 +1390,7 @@ export const AdminQueue: React.FC<AdminQueueProps> = ({
                 <div className="flex items-center gap-1.5 bg-neutral-100 dark:bg-neutral-800 p-1 rounded-xl w-fit">
                   <button
                     onClick={() => setXpViewMode('feed')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                       xpViewMode === 'feed'
                         ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-xs'
                         : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-white'
@@ -1400,7 +1400,7 @@ export const AdminQueue: React.FC<AdminQueueProps> = ({
                   </button>
                   <button
                     onClick={() => setXpViewMode('users')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                       xpViewMode === 'users'
                         ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-xs'
                         : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-white'
@@ -1447,7 +1447,7 @@ export const AdminQueue: React.FC<AdminQueueProps> = ({
                   <button
                     key={cat.id}
                     onClick={() => setXpCategoryFilter(cat.id)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
                       xpCategoryFilter === cat.id
                         ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900'
                         : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -1965,7 +1965,7 @@ export const AdminQueue: React.FC<AdminQueueProps> = ({
                 <button
                   key={f.id}
                   onClick={() => setPaperFilter(f.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                     paperFilter === f.id
                       ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-2xs'
                       : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -2046,7 +2046,7 @@ export const AdminQueue: React.FC<AdminQueueProps> = ({
                       return (
                         <div
                           key={paper.id}
-                          className={`rounded-2xl border p-4 flex flex-col justify-between gap-4 transition-all ${
+                          className={`rounded-2xl border p-4 flex flex-col justify-between gap-4 transition ${
                             paper.status === 'approved'
                               ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-800 ring-2 ring-emerald-500/20'
                               : paper.status === 'pending'
@@ -3115,7 +3115,7 @@ export const AdminQueue: React.FC<AdminQueueProps> = ({
       {/* Lightbox Modal for inspecting Exam Paper pages & Student ID Cards */}
       {lightboxImages.length > 0 && (
         <div
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4"
           onClick={() => setLightboxImages([])}
         >
           <div
@@ -3188,7 +3188,7 @@ export const AdminQueue: React.FC<AdminQueueProps> = ({
       {import.meta.env.DEV && showResetConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/40"
             onClick={() => setShowResetConfirm(false)}
           />
           <div className="relative bg-white dark:bg-neutral-900 rounded-2xl shadow-float w-full max-w-sm animate-fade-up border border-neutral-200 dark:border-neutral-800">

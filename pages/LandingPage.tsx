@@ -178,7 +178,7 @@ const LandingPage: React.FC = () => {
 
       <section className="relative z-10 min-h-screen text-white flex flex-col">
         {/* Nav */}
-        <nav className="fixed top-0 inset-x-0 z-50 bg-[#0a0a0a]/80 backdrop-blur-xl border-b border-white/[0.06]">
+        <nav className="fixed top-0 inset-x-0 z-50 bg-[#0a0a0a]/95 border-b border-white/[0.06]">
           <div className="max-w-[1200px] mx-auto px-6 h-16 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <img src="/logo.png" alt="GoBoard" className="w-8 h-8 rounded-lg object-contain" />

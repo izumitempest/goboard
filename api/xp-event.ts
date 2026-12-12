@@ -1077,7 +1077,10 @@ export default async function handler(req: any, res: any) {
         let needsFirstProjectXp = false;
 
         // Submission XP and the first-project bonus are only for approved projects.
-        const approvedProjectDocs = userProjectsSnap.docs.filter((d) => d.data()?.approvalStatus === 'approved');
+        const approvedProjectDocs = userProjectsSnap.docs.filter((d) => {
+          const data = d.data() || {};
+          return data.approvalStatus === 'approved' && data.isSuspended !== true;
+        });
         if (approvedProjectDocs.length > 0) {
           const firstLedgerRef = db.collection('xpLedger').doc(`first_${callerUid}`);
           const firstSnap = await firstLedgerRef.get();
@@ -1117,8 +1120,8 @@ export default async function handler(req: any, res: any) {
         for (const writingDoc of userWritingsSnap.docs) {
           const writingId = writingDoc.id;
           const writingData = writingDoc.data() || {};
-          // Submission XP is only for approved writings.
-          if (writingData.approvalStatus !== 'approved') continue;
+          // Submission XP is only for approved, non-suspended writings.
+          if (writingData.approvalStatus !== 'approved' || writingData.isSuspended === true) continue;
 
           const [submitSnap, wsubmitSnap] = await Promise.all([
             db.collection('xpLedger').doc(`submit_writing_${writingId}`).get(),
@@ -1265,7 +1268,7 @@ export default async function handler(req: any, res: any) {
           const amount = XP_VALUES.SUBMIT_PROJECT;
           totalAwarded += amount;
           newLedgerIds.push(`wsubmit_${writingId}`);
-          const ledgerRef = db.collection('xpLedger').doc(`submit_writing_${writingId}`);
+          const ledgerRef = db.collection('xpLedger').doc(`wsubmit_${writingId}`);
           batch.set(ledgerRef, {
             userId: callerUid,
             amount,
@@ -1279,7 +1282,7 @@ export default async function handler(req: any, res: any) {
           const amount = XP_VALUES.PROJECT_APPROVED;
           totalAwarded += amount;
           newLedgerIds.push(`wapprove_${writingId}`);
-          const ledgerRef = db.collection('xpLedger').doc(`approve_writing_${writingId}`);
+          const ledgerRef = db.collection('xpLedger').doc(`wapprove_${writingId}`);
           batch.set(ledgerRef, {
             userId: callerUid,
             amount,

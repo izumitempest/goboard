@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import { Bell } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { subscribeToUserNotifications, markNotificationAsViewed } from '../services/firestoreService';
@@ -73,11 +73,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         <Bell className="w-5 h-5" />
         {unreadCount > 0 && (
           <span className="absolute top-1.5 right-1.5 flex h-2.5 w-2.5">
-            <motion.span
-              animate={{ scale: [1, 2, 1], opacity: [0.8, 0, 0.8] }}
-              transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-              className="absolute inline-flex h-full w-full rounded-full bg-red-400"
-            />
+            <span className="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping motion-reduce:animate-none" />
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500" />
           </span>
         )}

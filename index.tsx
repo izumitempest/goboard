@@ -2,7 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import { RouterProvider } from 'react-router-dom';
-import { MotionConfig } from 'framer-motion';
+import { MotionConfig, LazyMotion } from 'framer-motion';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { AuthProvider } from './contexts/AuthContext';
 import { ToastProvider } from './components/Toast';
@@ -57,6 +57,8 @@ if (!rootElement) {
   throw new Error("Could not find root element to mount to");
 }
 
+const loadMotionFeatures = () => import('./utils/motionFeatures').then((mod) => mod.default);
+
 const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
@@ -68,7 +70,12 @@ root.render(
               {/* Respect the OS "reduce motion" setting: framer-motion drops movement
                   (slides, scales, springs) and keeps opacity fades. */}
               <MotionConfig reducedMotion="user">
-                <RouterProvider router={router} />
+                {/* Components use the lightweight `m` (imported as `motion`); the
+                    animation engine loads separately. `strict` stops a full
+                    `motion` component sneaking the whole library back in. */}
+                <LazyMotion features={loadMotionFeatures} strict>
+                  <RouterProvider router={router} />
+                </LazyMotion>
               </MotionConfig>
             </UserCacheProvider>
           </ToastProvider>

@@ -47,8 +47,6 @@ export const BlurredImage: React.FC<BlurredImageProps> = ({
         <div className="absolute inset-0 z-0">
           {/* Subtle gradient shimmer */}
           <div className="absolute inset-0 bg-gradient-to-tr from-neutral-200/70 via-neutral-100/40 to-neutral-200/80 dark:from-neutral-800/90 dark:via-neutral-700/40 dark:to-neutral-800/90 animate-pulse" />
-          {/* Blurred backdrop wash */}
-          <div className="absolute inset-0 backdrop-blur-md bg-neutral-900/5 dark:bg-white/5" />
         </div>
       )}
 
@@ -62,10 +60,10 @@ export const BlurredImage: React.FC<BlurredImageProps> = ({
           decoding={decoding}
           onLoad={() => setIsLoaded(true)}
           onError={() => setHasError(true)}
-          className={`w-full h-full object-cover transition-all duration-500 ease-out ${
-            isLoaded
-              ? 'opacity-100 blur-0 scale-100'
-              : 'opacity-0 blur-md scale-105'
+          // Opacity and transform only: an animated blur filter repaints the whole
+          // image every frame, which stuttered while scrolling (worst in Safari)
+          className={`w-full h-full object-cover transition-[opacity,transform] duration-500 ease-out ${
+            isLoaded ? 'opacity-100' : 'opacity-0'
           } ${className}`}
           {...props}
         />

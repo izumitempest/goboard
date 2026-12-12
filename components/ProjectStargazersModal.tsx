@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import { Project } from '../types';
 import { getProjectVoters, ProjectVoterInfo } from '../services/firestoreService';
@@ -90,7 +90,7 @@ export const ProjectStargazersModal: React.FC<ProjectStargazersModalProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+          className="fixed inset-0 bg-black/60"
           onClick={onClose}
         />
 
@@ -135,7 +135,7 @@ export const ProjectStargazersModal: React.FC<ProjectStargazersModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveTab('supporters')}
-                  className={`flex-1 py-1.5 px-3 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  className={`flex-1 py-1.5 px-3 rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer ${
                     activeTab === 'supporters'
                       ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-2xs'
                       : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-300'
@@ -148,7 +148,7 @@ export const ProjectStargazersModal: React.FC<ProjectStargazersModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveTab('github')}
-                  className={`flex-1 py-1.5 px-3 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                  className={`flex-1 py-1.5 px-3 rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer ${
                     activeTab === 'github'
                       ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-2xs'
                       : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-300'
@@ -200,7 +200,7 @@ export const ProjectStargazersModal: React.FC<ProjectStargazersModalProps> = ({
                           onSelectUser(voter.userId);
                         }
                       }}
-                      className={`p-3 rounded-2xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-850/50 flex items-center justify-between gap-3 transition-all ${
+                      className={`p-3 rounded-2xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-850/50 flex items-center justify-between gap-3 transition ${
                         onSelectUser ? 'hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer' : ''
                       }`}
                     >
@@ -275,7 +275,7 @@ export const ProjectStargazersModal: React.FC<ProjectStargazersModalProps> = ({
                     href={star.profileUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-3 rounded-2xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-850/50 flex items-center justify-between gap-3 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-all cursor-pointer"
+                    className="p-3 rounded-2xl border border-neutral-100 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-850/50 flex items-center justify-between gap-3 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <img

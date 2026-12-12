@@ -143,8 +143,10 @@ goboard/
 │   │   ├── githubServer.ts        # Server-side GitHub API client
 │   │   ├── ledger.ts              # Atomic XP transaction ledger & caps
 │   │   └── xpRules.ts             # Canonical XP point constants
+│   ├── github.ts                  # Cached GitHub relay using the site's key (60/hr per IP → 5,000/hr shared)
 │   ├── insight.ts                 # Google Gemini AI project analysis endpoint
-│   ├── project-availability.ts    # Unique slug & project title validator
+│   ├── names.ts                   # Handle claims & project title checks (/api/claim-handle, /api/project-availability)
+│   ├── site.ts                    # Docs & sitemap (/api/docs, /sitemap.xml)
 │   ├── quest-check.ts             # Automated Git/Bash quest grader & campaign validator
 │   └── xp-event.ts                # Server-authoritative XP grant router
 ├── components/                    # Modular React components

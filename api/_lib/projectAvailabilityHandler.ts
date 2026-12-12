@@ -1,3 +1,6 @@
+// POST /api/project-availability { title }, served by api/names.ts: checks a project
+// title is free and suggests a unique slug.
+
 export function generateSlug(title: string): string {
   return title
     .toLowerCase()
@@ -21,7 +24,7 @@ export default async function handler(req: any, res: any) {
   const fallbackSlug = generateSlug(title) || `project-${Date.now().toString().slice(-4)}`;
 
   try {
-    const adminMod = await import('./_lib/admin.js').catch(() => null);
+    const adminMod = await import('./admin.js').catch(() => null);
     if (!adminMod || !adminMod.hasServiceAccountCredentials()) {
       return res.status(200).json({
         available: true,

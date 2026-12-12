@@ -1,6 +1,7 @@
-import { decideHandleClaim } from './_lib/handleClaim.js';
+import { decideHandleClaim } from './handleClaim.js';
 
-// POST { handle } -> claims a public profile handle for the signed-in user.
+// POST /api/claim-handle { handle }, served by api/names.ts: claims a public profile
+// handle for the signed-in user.
 // Runs in a transaction so two people can't take the same handle at once.
 
 export default async function handler(req: any, res: any) {
@@ -11,7 +12,7 @@ export default async function handler(req: any, res: any) {
 
   try {
     const [{ getAdminDb, verifyAuth, hasServiceAccountCredentials }, { FieldValue }] = await Promise.all([
-      import('./_lib/admin.js'),
+      import('./admin.js'),
       import('firebase-admin/firestore'),
     ]);
 

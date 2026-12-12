@@ -1,11 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { ProjectUpdate, ProjectStatus, GitHubCommitItem, Comment } from '../types';
-import { CommitComments } from './CommitComments';
+import { ItemDiscussion } from './ItemDiscussion';
+import { buildThreads, targetKey, countComments } from '../utils/threads';
 import { formatDate } from '../services/utils';
 import { STATUS_CONFIG } from '../constants';
-import { fetchRepoCommitsPage } from '../services/githubService';
+import { fetchRepoCommitsPage, peekSavedRepoCommits, parseGitHubRepoUrl } from '../services/githubService';
+import { TIMELINE_COMMITS_PER_PAGE } from '../shared/githubApi';
+import { parseMergedPullRequest, splitCommitMessage, type MergedPullRequest } from '../utils/mergeCommits';
 import {
   Flag,
+  GitMerge,
+  Megaphone,
   ChevronDown,
   ChevronUp,
   X,
@@ -23,31 +28,47 @@ interface ProjectTimelineProps {
   status: ProjectStatus;
   onAddUpdate?: (update: Omit<ProjectUpdate, 'id' | 'date'>) => void;
   repoUrl?: string;
-  /** Project comments; with onAddComment, each commit gets its own discussion. */
+  /** Project comments; with onAddComment, each update, commit and PR gets its own threads. */
   comments?: Comment[];
   onAddComment?: (comment: Comment) => void;
   onRequireAuth?: () => void;
   onProfileClick?: (uid: string) => void;
+  /** Which commits are loaded, so the comments section can show discussions of the others. */
+  onCommitsChange?: (state: { loaded: boolean; shas: string[] }) => void;
 }
 
-type TimelineFilter = 'all' | 'milestones' | 'commits';
+type TimelineFilter = 'all' | 'updates' | 'commits';
 
-const COMMITS_PER_PAGE = 30;
+// Must match what api/render.ts preloads for the project page
+const COMMITS_PER_PAGE = TIMELINE_COMMITS_PER_PAGE;
+
+/** update: posted on GoBoard. commit: from GitHub. pr: a merge commit, shown as its PR. */
+type EntryKind = 'update' | 'commit' | 'pr';
 
 interface UnifiedTimelineEntry {
   id: string;
-  isGitCommit: boolean;
+  kind: EntryKind;
   date: string;
+  /** For updates: the update's own id (comments point at it). */
+  updateId?: string;
   milestone?: string;
+  /** An update's text, or a commit's first line, or a merged PR's title. */
   content: string;
+  /** The rest of a commit message, if any. */
+  body?: string;
   imageUrl?: string;
   sha?: string;
   shortSha?: string;
-  commitUrl?: string;
+  /** Link to the commit, or to the PR for a merged PR. */
+  url?: string;
   authorName?: string;
-  authorUsername?: string;
   authorAvatarUrl?: string;
+  pr?: MergedPullRequest;
 }
+
+const BADGE = 'inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md border';
+const CHIP_LINK =
+  'inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-neutral-600 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800/80 hover:bg-neutral-200 dark:hover:bg-neutral-750 border border-neutral-200/60 dark:border-neutral-700/60 px-1.5 py-0.5 rounded transition-colors';
 
 export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({
   updates = [],
@@ -58,13 +79,23 @@ export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({
   onAddComment,
   onRequireAuth,
   onProfileClick,
+  onCommitsChange,
 }) => {
-  const [openCommitSha, setOpenCommitSha] = useState<string | null>(null);
-  const commitCommentCount = (sha: string) => comments.filter(c => c.parentCommit?.sha === sha).length;
+  // Which entry's discussion is open
+  const [openDiscussion, setOpenDiscussion] = useState<string | null>(null);
+  const threadsByTarget = useMemo(() => buildThreads(comments), [comments]);
+  const threadsFor = (entry: UnifiedTimelineEntry) =>
+    threadsByTarget.get(
+      entry.kind === 'update'
+        ? targetKey({ kind: 'update', updateId: entry.updateId! })
+        : targetKey({ kind: 'commit', sha: entry.sha! })
+    ) || [];
   const [expandedImage, setExpandedImage] = useState<string | null>(null);
   useEscapeKey(() => setExpandedImage(null), expandedImage !== null);
   const [showAll, setShowAll] = useState(false);
-  const [gitCommits, setGitCommits] = useState<GitHubCommitItem[]>([]);
+  const [gitCommits, setGitCommits] = useState<GitHubCommitItem[]>(
+    () => (repoUrl ? peekSavedRepoCommits(repoUrl, COMMITS_PER_PAGE)?.commits : undefined) || []
+  );
   const [loadingCommits, setLoadingCommits] = useState<boolean>(false);
   const [commitPage, setCommitPage] = useState(1);
   const [hasMoreCommits, setHasMoreCommits] = useState(false);
@@ -75,16 +106,22 @@ export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({
   useEffect(() => {
     let isMounted = true;
     setCommitPage(1);
-    setHasMoreCommits(false);
     if (!repoUrl) {
       setGitCommits([]);
+      setHasMoreCommits(false);
       return;
     }
+
+    // Show commits saved from an earlier visit at once, then refresh from GitHub
+    const saved = peekSavedRepoCommits(repoUrl, COMMITS_PER_PAGE);
+    setGitCommits(saved?.commits || []);
+    setHasMoreCommits(!!saved?.hasMore);
 
     setLoadingCommits(true);
     fetchRepoCommitsPage(repoUrl, 1, COMMITS_PER_PAGE)
       .then(({ commits, hasMore }) => {
-        if (isMounted) {
+        // An empty answer can mean GitHub refused (rate limit): keep what's shown
+        if (isMounted && (commits.length > 0 || !saved)) {
           setGitCommits(commits);
           setHasMoreCommits(hasMore);
         }
@@ -102,6 +139,10 @@ export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({
       isMounted = false;
     };
   }, [repoUrl]);
+
+  useEffect(() => {
+    onCommitsChange?.({ loaded: !loadingCommits, shas: gitCommits.map((c) => c.sha) });
+  }, [gitCommits, loadingCommits, onCommitsChange]);
 
   const loadOlderCommits = async () => {
     if (!repoUrl || loadingMoreCommits) return;
@@ -124,26 +165,38 @@ export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({
   // Transform manual updates to unified entries
   const manualEntries: UnifiedTimelineEntry[] = updates.map((u) => ({
     id: `manual-${u.id}`,
-    isGitCommit: false,
+    kind: 'update',
+    updateId: u.id,
     date: u.date,
     milestone: u.milestone,
     content: u.content,
     imageUrl: u.imageUrl,
   }));
 
-  // Transform git commits to unified entries
-  const commitEntries: UnifiedTimelineEntry[] = gitCommits.map((c) => ({
-    id: `commit-${c.sha}`,
-    isGitCommit: true,
-    date: c.date,
-    content: c.message,
-    sha: c.sha,
-    shortSha: c.shortSha,
-    commitUrl: c.htmlUrl,
-    authorName: c.authorName,
-    authorUsername: c.authorUsername,
-    authorAvatarUrl: c.authorAvatarUrl,
-  }));
+  // Git commits; a "Merge pull request" commit becomes one entry for its PR
+  const repo = repoUrl ? parseGitHubRepoUrl(repoUrl) : null;
+  const commitEntries: UnifiedTimelineEntry[] = gitCommits.map((c) => {
+    const pr = parseMergedPullRequest(c.message, c.parentCount);
+    const shared = {
+      date: c.date,
+      sha: c.sha,
+      shortSha: c.shortSha,
+      authorName: c.authorName,
+      authorAvatarUrl: c.authorAvatarUrl,
+    };
+    if (pr) {
+      return {
+        ...shared,
+        id: `pr-${c.sha}`,
+        kind: 'pr' as const,
+        content: pr.title,
+        pr,
+        url: repo ? `https://github.com/${repo.owner}/${repo.repo}/pull/${pr.number}` : c.htmlUrl,
+      };
+    }
+    const { subject, body } = splitCommitMessage(c.message);
+    return { ...shared, id: `commit-${c.sha}`, kind: 'commit' as const, content: subject, body: body || undefined, url: c.htmlUrl };
+  });
 
   // Combine and sort
   const combinedEntries = [...manualEntries, ...commitEntries].sort(
@@ -152,7 +205,7 @@ export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({
 
   // Filter based on selected tab
   const filteredEntries =
-    filter === 'milestones'
+    filter === 'updates'
       ? manualEntries.sort(
           (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
         )
@@ -213,7 +266,7 @@ export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({
             return (
               <div key={s} className="flex-1 flex flex-col items-center gap-1.5">
                 <div
-                  className={`h-1.5 w-full rounded-full transition-all ${
+                  className={`h-1.5 w-full rounded-full transition ${
                     isActive
                       ? STATUS_CONFIG[s].dot
                       : 'bg-neutral-100 dark:bg-neutral-800'
@@ -245,7 +298,7 @@ export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({
                 setFilter('all');
                 setShowAll(false);
               }}
-              className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-medium transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-medium transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                 filter === 'all'
                   ? 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white shadow-2xs font-semibold'
                   : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
@@ -262,17 +315,17 @@ export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({
             <button
               type="button"
               onClick={() => {
-                setFilter('milestones');
+                setFilter('updates');
                 setShowAll(false);
               }}
-              className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-medium transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                filter === 'milestones'
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-medium transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                filter === 'updates'
                   ? 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white shadow-2xs font-semibold'
                   : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
               }`}
             >
-              <Flag className="w-3.5 h-3.5" />
-              <span>Milestones</span>
+              <Megaphone className="w-3.5 h-3.5 text-sky-500" />
+              <span>Updates</span>
               <span className="text-[10px] opacity-75">({updates.length})</span>
             </button>
 
@@ -283,7 +336,7 @@ export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({
                   setFilter('commits');
                   setShowAll(false);
                 }}
-                className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-medium transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-medium transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                   filter === 'commits'
                     ? 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white shadow-2xs font-semibold'
                     : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
@@ -321,136 +374,172 @@ export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({
           <div className="absolute left-[15px] top-2 bottom-2 w-px bg-neutral-200 dark:bg-neutral-800" />
 
           <div className="space-y-0">
-            {displayedEntries.map((entry) => (
-              <div key={entry.id} className="relative flex gap-4 pb-7 last:pb-0">
-                {/* Node Icon */}
-                <div className="relative z-10 shrink-0">
-                  {entry.isGitCommit ? (
-                    <div className="w-8 h-8 rounded-full bg-violet-100 dark:bg-violet-950/60 border border-violet-200 dark:border-violet-800/60 flex items-center justify-center text-violet-600 dark:text-violet-400 shadow-2xs">
-                      <GitCommit className="w-4 h-4" />
-                    </div>
-                  ) : entry.milestone ? (
-                    <div className="w-8 h-8 rounded-full bg-neutral-900 dark:bg-neutral-800 border dark:border-neutral-700 flex items-center justify-center text-white shadow-2xs">
-                      <Flag className="w-3.5 h-3.5" />
-                    </div>
-                  ) : (
-                    <div className="w-8 h-8 flex items-center justify-center">
-                      <div className="w-3 h-3 rounded-full bg-neutral-300 dark:bg-neutral-700 border-2 border-white dark:border-neutral-950" />
-                    </div>
-                  )}
-                </div>
-
-                {/* Entry Content */}
-                <div className="flex-grow min-w-0 pt-0.5">
-                  {/* Badges / Header line */}
-                  <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                    {entry.isGitCommit ? (
-                      <>
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/50 border border-violet-200/60 dark:border-violet-800/60 px-2 py-0.5 rounded-md">
-                          Git Commit
-                        </span>
-                        {entry.commitUrl && entry.shortSha && (
-                          <a
-                            href={entry.commitUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-neutral-600 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800/80 hover:bg-neutral-200 dark:hover:bg-neutral-750 border border-neutral-200/60 dark:border-neutral-700/60 px-1.5 py-0.5 rounded transition-colors"
-                            title="View commit on GitHub"
-                          >
-                            <span>#{entry.shortSha}</span>
-                            <ExternalLink className="w-2.5 h-2.5 opacity-60" />
-                          </a>
-                        )}
-                        {entry.authorName && (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-neutral-500 dark:text-neutral-400">
-                            {entry.authorAvatarUrl ? (
-                              <img
-                                src={entry.authorAvatarUrl}
-                                alt={entry.authorName}
-                                className="w-4 h-4 rounded-full object-cover"
-                              />
-                            ) : null}
-                            <span>{entry.authorName}</span>
-                          </span>
-                        )}
-                      </>
+            {displayedEntries.map((entry) => {
+              const isGit = entry.kind !== 'update';
+              const canDiscuss = !!onAddComment && (isGit ? !!entry.sha : !!entry.updateId);
+              const threads = canDiscuss ? threadsFor(entry) : [];
+              const commentCount = countComments(threads);
+              const commentsOpen = canDiscuss && openDiscussion === entry.id;
+              const accent =
+                entry.kind === 'commit'
+                  ? 'text-violet-700 dark:text-violet-300'
+                  : entry.kind === 'pr'
+                  ? 'text-emerald-700 dark:text-emerald-300'
+                  : 'text-sky-700 dark:text-sky-300';
+              return (
+                <div key={entry.id} className="relative flex gap-4 pb-7 last:pb-0">
+                  {/* Node Icon */}
+                  <div className="relative z-10 shrink-0">
+                    {entry.kind === 'commit' ? (
+                      <div className="w-8 h-8 rounded-full bg-violet-100 dark:bg-violet-950/60 border border-violet-200 dark:border-violet-800/60 flex items-center justify-center text-violet-600 dark:text-violet-400 shadow-2xs">
+                        <GitCommit className="w-4 h-4" />
+                      </div>
+                    ) : entry.kind === 'pr' ? (
+                      <div className="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-center text-emerald-700 dark:text-emerald-400 shadow-2xs">
+                        <GitMerge className="w-4 h-4" />
+                      </div>
+                    ) : entry.milestone ? (
+                      <div className="w-8 h-8 rounded-full bg-sky-600 dark:bg-sky-700 border border-sky-700 dark:border-sky-600 flex items-center justify-center text-white shadow-2xs">
+                        <Flag className="w-3.5 h-3.5" />
+                      </div>
                     ) : (
-                      entry.milestone && (
-                        <span className="inline-block text-[11px] font-bold text-neutral-900 dark:text-neutral-100 bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 rounded-md">
-                          {entry.milestone}
-                        </span>
-                      )
+                      <div className="w-8 h-8 rounded-full bg-sky-100 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800/60 flex items-center justify-center text-sky-600 dark:text-sky-400 shadow-2xs">
+                        <Megaphone className="w-3.5 h-3.5" />
+                      </div>
                     )}
                   </div>
 
-                  {/* Body text */}
-                  <p className="text-[13.5px] text-neutral-700 dark:text-neutral-300 leading-relaxed mb-2 whitespace-pre-line font-normal">
-                    {entry.content}
-                  </p>
+                  {/* Entry Content: updates are posts (a card); commits and PRs are log lines */}
+                  <div
+                    className={`flex-grow min-w-0 ${
+                      isGit
+                        ? 'pt-0.5'
+                        : 'rounded-2xl border border-sky-200/70 dark:border-sky-900/60 bg-sky-50/50 dark:bg-sky-950/20 px-4 py-3'
+                    }`}
+                  >
+                    {/* Badges / Header line */}
+                    <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                      {entry.kind === 'update' && (
+                        <>
+                          <span className={`${BADGE} text-sky-700 dark:text-sky-300 bg-white/80 dark:bg-sky-950/50 border-sky-200/80 dark:border-sky-800/60`}>
+                            {entry.milestone ? 'Milestone' : 'Update'}
+                          </span>
+                          {entry.milestone && (
+                            <span className="text-[13px] font-bold text-neutral-900 dark:text-neutral-100">{entry.milestone}</span>
+                          )}
+                        </>
+                      )}
+                      {entry.kind === 'commit' && (
+                        <span className={`${BADGE} text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-950/50 border-violet-200/60 dark:border-violet-800/60`}>
+                          Git Commit
+                        </span>
+                      )}
+                      {entry.kind === 'pr' && (
+                        <span className={`${BADGE} text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200/60 dark:border-emerald-800/60`}>
+                          Merged PR
+                        </span>
+                      )}
+                      {isGit && entry.url && (
+                        <a
+                          href={entry.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={CHIP_LINK}
+                          title={entry.kind === 'pr' ? 'View pull request on GitHub' : 'View commit on GitHub'}
+                        >
+                          <span>{entry.kind === 'pr' ? `#${entry.pr!.number}` : `#${entry.shortSha}`}</span>
+                          <ExternalLink className="w-2.5 h-2.5 opacity-60" />
+                        </a>
+                      )}
+                      {isGit && entry.authorName && (
+                        <span className="inline-flex items-center gap-1 text-[11px] text-neutral-500 dark:text-neutral-400">
+                          {entry.authorAvatarUrl ? (
+                            <img src={entry.authorAvatarUrl} alt="" className="w-4 h-4 rounded-full object-cover" />
+                          ) : null}
+                          <span>{entry.authorName}</span>
+                        </span>
+                      )}
+                    </div>
 
-                  {/* Optional Image Attachment (manual updates) */}
-                  {entry.imageUrl && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedImage(
-                          expandedImage === entry.imageUrl ? null : entry.imageUrl!
-                        )
-                      }
-                      className="mb-2 rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 transition-all inline-block cursor-pointer"
+                    {/* Body text */}
+                    <p
+                      className={`text-[13.5px] leading-relaxed whitespace-pre-line ${
+                        isGit
+                          ? 'text-neutral-800 dark:text-neutral-200 font-medium mb-1'
+                          : 'text-neutral-700 dark:text-neutral-300 mb-2'
+                      }`}
                     >
-                      <img
-                        src={entry.imageUrl}
-                        alt="Project milestone preview"
-                        className="h-32 w-auto object-cover"
-                      />
-                    </button>
-                  )}
+                      {entry.content}
+                    </p>
+                    {entry.kind === 'pr' && (
+                      <p className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400 mb-2 truncate">
+                        from {entry.pr!.branch}
+                      </p>
+                    )}
+                    {entry.body && (
+                      <p className="text-[12.5px] text-neutral-500 dark:text-neutral-400 leading-relaxed whitespace-pre-line line-clamp-3 mb-2">
+                        {entry.body}
+                      </p>
+                    )}
 
-                  {/* Timestamp, and the commit's comment toggle */}
-                  <div className="flex items-center gap-3 text-[11px] text-neutral-500 dark:text-neutral-400">
-                    <span>{formatDate(entry.date)}</span>
-                    {entry.isGitCommit && entry.sha && onAddComment && (() => {
-                      const count = commitCommentCount(entry.sha);
-                      const open = openCommitSha === entry.sha;
-                      return (
+                    {/* Optional Image Attachment (updates) */}
+                    {entry.imageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setExpandedImage(expandedImage === entry.imageUrl ? null : entry.imageUrl!)}
+                        className="mb-2 rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors inline-block cursor-pointer"
+                      >
+                        <img src={entry.imageUrl} alt="Update attachment" className="h-32 w-auto object-cover" />
+                      </button>
+                    )}
+
+                    {/* Timestamp, and the entry's discussion toggle */}
+                    <div className="flex items-center gap-3 text-[11px] text-neutral-500 dark:text-neutral-400">
+                      <span>{formatDate(entry.date)}</span>
+                      {canDiscuss && (
                         <button
                           type="button"
-                          onClick={() => setOpenCommitSha(open ? null : entry.sha!)}
-                          aria-expanded={open}
+                          onClick={() => setOpenDiscussion(commentsOpen ? null : entry.id)}
+                          aria-expanded={commentsOpen}
                           className={`inline-flex items-center gap-1 font-medium transition-colors cursor-pointer ${
-                            open || count > 0
-                              ? 'text-violet-700 dark:text-violet-300'
-                              : 'hover:text-neutral-800 dark:hover:text-neutral-200'
+                            commentsOpen || commentCount > 0 ? accent : 'hover:text-neutral-800 dark:hover:text-neutral-200'
                           }`}
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
-                          {count > 0 ? `${count} comment${count !== 1 ? 's' : ''}` : 'Comment'}
+                          {commentCount > 0 ? `${commentCount} comment${commentCount !== 1 ? 's' : ''}` : 'Comment'}
                         </button>
-                      );
-                    })()}
-                  </div>
+                      )}
+                    </div>
 
-                  {entry.isGitCommit && entry.sha && onAddComment && openCommitSha === entry.sha && (
-                    <CommitComments
-                      commit={{
-                        sha: entry.sha,
-                        shortSha: entry.shortSha || entry.sha.slice(0, 7),
-                        message: entry.content.split('\n')[0].slice(0, 140),
-                      }}
-                      comments={comments}
-                      onAddComment={onAddComment}
-                      onRequireAuth={onRequireAuth || (() => {})}
-                      onProfileClick={onProfileClick}
-                    />
-                  )}
+                    {commentsOpen && (
+                      <ItemDiscussion
+                        target={
+                          isGit
+                            ? {
+                                kind: 'commit',
+                                commit: {
+                                  sha: entry.sha!,
+                                  shortSha: entry.shortSha || entry.sha!.slice(0, 7),
+                                  message: (entry.kind === 'pr' ? `PR #${entry.pr!.number}: ${entry.content}` : entry.content).slice(0, 140),
+                                },
+                                label: entry.kind === 'pr' ? `PR #${entry.pr!.number}` : `commit ${entry.shortSha}`,
+                              }
+                            : { kind: 'update', updateId: entry.updateId!, label: entry.milestone ? `the milestone ${entry.milestone}` : 'this update' }
+                        }
+                        threads={threads}
+                        onAddComment={onAddComment!}
+                        onRequireAuth={onRequireAuth || (() => {})}
+                        onProfileClick={onProfileClick}
+                      />
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Show More / Show Less */}
-          {(!hasMore || showAll) && hasMoreCommits && filter !== 'milestones' && (
+          {(!hasMore || showAll) && hasMoreCommits && filter !== 'updates' && (
             <button
               type="button"
               onClick={loadOlderCommits}
@@ -469,12 +558,13 @@ export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({
             >
               {showAll ? (
                 <>
-                  <ChevronUp className="w-3.5 h-3.5" /> Show fewer updates
+                  <ChevronUp className="w-3.5 h-3.5" /> Show fewer
                 </>
               ) : (
                 <>
-                  <ChevronDown className="w-3.5 h-3.5" /> Show {filteredEntries.length - INITIAL_DISPLAY_COUNT} older update
-                  {filteredEntries.length - INITIAL_DISPLAY_COUNT !== 1 ? 's' : ''}
+                  <ChevronDown className="w-3.5 h-3.5" /> Show {filteredEntries.length - INITIAL_DISPLAY_COUNT} older{' '}
+                  {filter === 'updates' ? 'update' : filter === 'commits' ? 'commit' : 'entr'}
+                  {filteredEntries.length - INITIAL_DISPLAY_COUNT !== 1 ? (filter === 'all' ? 'ies' : 's') : filter === 'all' ? 'y' : ''}
                 </>
               )}
             </button>
@@ -483,8 +573,8 @@ export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({
       ) : (
         <div className="text-center py-8 px-4 rounded-2xl border border-dashed border-neutral-200 dark:border-neutral-800">
           <p className="text-[13px] text-neutral-500 dark:text-neutral-400 font-medium mb-1">
-            {filter === 'milestones'
-              ? 'No manual milestones posted yet.'
+            {filter === 'updates'
+              ? 'No updates posted yet.'
               : filter === 'commits'
               ? 'No recent git commits found for this repository.'
               : 'No build updates or commits recorded yet.'}
@@ -500,7 +590,7 @@ export const ProjectTimeline: React.FC<ProjectTimelineProps> = ({
       {/* Lightbox for expanded image */}
       {expandedImage && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
           onClick={() => setExpandedImage(null)}
         >
           <button aria-label="Close"

@@ -9,7 +9,52 @@ import {
   GitHubCommitItem,
 } from '../types';
 
-const GITHUB_API_BASE = 'https://api.github.com';
+import {
+  GITHUB_ACCEPT,
+  GITHUB_API_BASE,
+  GITHUB_PROXY_HEADER,
+  githubProxyUrl,
+  repoCommitsPath,
+  repoPath,
+  repoPullsPath,
+  type GitHubAccept,
+} from '../shared/githubApi';
+
+// Reads an optional GitHub response, or returns the fallback. GitHub answers some
+// requests with an empty body: contributors on an empty repo is "204 No Content",
+// which counts as ok but makes .json() throw (Safari: "The string did not match
+// the expected pattern").
+export async function readJsonOr<T>(res: Response, fallback: T): Promise<T> {
+  if (!res.ok || res.status === 204) return fallback;
+  try {
+    return (await res.json()) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * GET a GitHub API path such as "/repos/a/b/commits?page=1".
+ * With the user's own token it goes straight to GitHub (their own limit). Without one
+ * it goes through the site's relay (api/github.ts), which uses the site's key and is
+ * cached, instead of GitHub's 60 an hour shared by everyone on the same network. If the
+ * relay isn't there (local dev, or no key set) it falls back to asking GitHub directly.
+ */
+export async function githubGet(path: string, accessToken?: string, accept: GitHubAccept = 'json'): Promise<Response> {
+  const direct = () => {
+    const headers = buildHeaders(accessToken) as Record<string, string>;
+    headers.Accept = GITHUB_ACCEPT[accept];
+    return fetch(`${GITHUB_API_BASE}${path}`, { headers });
+  };
+  if (accessToken) return direct();
+  try {
+    const res = await fetch(githubProxyUrl(path, accept));
+    if (res.headers.get(GITHUB_PROXY_HEADER)) return res;
+  } catch {
+    // relay unreachable: ask GitHub directly
+  }
+  return direct();
+}
 
 function buildHeaders(accessToken?: string): HeadersInit {
   const headers: Record<string, string> = {
@@ -60,7 +105,10 @@ export async function fetchGitHubUserBundle(
       ? `${GITHUB_API_BASE}/user`
       : `${GITHUB_API_BASE}/users/${encodeURIComponent((params.username || '').trim())}`;
 
-  const userRes = await fetch(userEndpoint, { headers });
+  const userRes =
+    params.accessToken && !params.username
+      ? await fetch(userEndpoint, { headers })
+      : await githubGet(`/users/${encodeURIComponent((params.username || '').trim())}`, params.accessToken);
   if (!userRes.ok) {
     if (userRes.status === 404) {
       throw new Error('GitHub user not found. Please check the username.');
@@ -77,17 +125,12 @@ export async function fetchGitHubUserBundle(
   // 2. Fetch public repositories sorted strictly by latest push date (so active work is always prioritized)
   // and recent public events in parallel
   const [reposRes, eventsRes] = await Promise.all([
-    fetch(
-      `${GITHUB_API_BASE}/users/${encodeURIComponent(login)}/repos?sort=pushed&direction=desc&per_page=60&type=owner`,
-      { headers }
-    ),
-    fetch(`${GITHUB_API_BASE}/users/${encodeURIComponent(login)}/events/public?per_page=100`, {
-      headers,
-    }),
+    githubGet(`/users/${encodeURIComponent(login)}/repos?sort=pushed&direction=desc&per_page=60&type=owner`, params.accessToken),
+    githubGet(`/users/${encodeURIComponent(login)}/events/public?per_page=100`, params.accessToken),
   ]);
 
-  const rawRepos: any[] = reposRes.ok ? await reposRes.json() : [];
-  const rawEvents: any[] = eventsRes.ok ? await eventsRes.json() : [];
+  const rawRepos: any[] = await readJsonOr(reposRes, []);
+  const rawEvents: any[] = await readJsonOr(eventsRes, []);
 
   // 3. Detect pinned repositories
   const pinnedNamesSet = new Set<string>();
@@ -201,11 +244,9 @@ export async function fetchGitHubUserBundle(
     try {
       const commitPromises = reposToInspect.map(async (repo) => {
         try {
-          const commitRes = await fetch(
-            `${GITHUB_API_BASE}/repos/${encodeURIComponent(login)}/${encodeURIComponent(
-              repo.name
-            )}/commits?author=${encodeURIComponent(login)}&per_page=4`,
-            { headers }
+          const commitRes = await githubGet(
+            `${repoPath(login, repo.name)}/commits?author=${encodeURIComponent(login)}&per_page=4`,
+            params.accessToken
           );
           if (commitRes.ok) {
             const commitData: any[] = await commitRes.json();
@@ -322,14 +363,13 @@ export async function fetchGitHubRepoMetadata(
   }
 
   const { owner, repo } = parsed;
-  const headers = buildHeaders(accessToken);
-  const baseRepoUrl = `${GITHUB_API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+  const base = repoPath(owner, repo);
 
   const [repoRes, langsRes, commitsRes, contributorsRes] = await Promise.all([
-    fetch(baseRepoUrl, { headers }),
-    fetch(`${baseRepoUrl}/languages`, { headers }),
-    fetch(`${baseRepoUrl}/commits?per_page=1`, { headers }),
-    fetch(`${baseRepoUrl}/contributors?per_page=25`, { headers }),
+    githubGet(base, accessToken),
+    githubGet(`${base}/languages`, accessToken),
+    githubGet(`${base}/commits?per_page=1`, accessToken),
+    githubGet(`${base}/contributors?per_page=25`, accessToken),
   ]);
 
   if (!repoRes.ok) {
@@ -343,9 +383,10 @@ export async function fetchGitHubRepoMetadata(
   }
 
   const repoData = await repoRes.json();
-  const langsData: Record<string, number> = langsRes.ok ? await langsRes.json() : {};
-  const commitsData: any[] = commitsRes.ok ? await commitsRes.json() : [];
-  const contributorsData: any[] = contributorsRes.ok ? await contributorsRes.json() : [];
+  // An empty repo (no commits yet) answers 409 for commits and 204 for contributors
+  const langsData: Record<string, number> = await readJsonOr(langsRes, {});
+  const commitsData: any[] = await readJsonOr(commitsRes, []);
+  const contributorsData: any[] = await readJsonOr(contributorsRes, []);
 
   const languages = Object.keys(langsData).slice(0, 6);
   const latestCommit = Array.isArray(commitsData) && commitsData.length > 0 ? commitsData[0] : null;
@@ -411,11 +452,12 @@ export async function fetchAllUserRepositories(
   const headers = buildHeaders(accessToken);
 
   const fetchPage = async (page: number): Promise<any[]> => {
-    const endpoint = accessToken
-      ? `${GITHUB_API_BASE}/user/repos?sort=pushed&direction=desc&per_page=100&page=${page}&affiliation=owner,collaborator,organization_member`
-      : `${GITHUB_API_BASE}/users/${encodeURIComponent(username.trim())}/repos?sort=pushed&direction=desc&per_page=100&page=${page}&type=all`;
-
-    const res = await fetch(endpoint, { headers });
+    const res = accessToken
+      ? await fetch(
+          `${GITHUB_API_BASE}/user/repos?sort=pushed&direction=desc&per_page=100&page=${page}&affiliation=owner,collaborator,organization_member`,
+          { headers }
+        )
+      : await githubGet(`/users/${encodeURIComponent(username.trim())}/repos?sort=pushed&direction=desc&per_page=100&page=${page}&type=all`);
     if (!res.ok) {
       if (res.status === 404 || res.status === 403) return [];
       throw new Error(`Failed to fetch repositories (${res.status})`);
@@ -605,20 +647,11 @@ export async function fetchGitHubRepoReadmeSummary(
   repo: string,
   accessToken?: string
 ): Promise<{ description: string | null; demoUrl: string | null }> {
-  const headers = buildHeaders(accessToken);
   let rawMarkdown = '';
 
   // 1. Try GitHub API for README
   try {
-    const apiRes = await fetch(
-      `${GITHUB_API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/readme`,
-      {
-        headers: {
-          ...headers,
-          Accept: 'application/vnd.github.raw+json, application/vnd.github.v3.raw, text/plain',
-        },
-      }
-    );
+    const apiRes = await githubGet(`${repoPath(owner, repo)}/readme`, accessToken, 'raw');
 
     if (apiRes.ok) {
       const contentType = apiRes.headers.get('content-type') || '';
@@ -679,15 +712,9 @@ export async function fetchRepoPullRequests(
   if (!parsed) return [];
 
   const { owner, repo } = parsed;
-  const headers = buildHeaders(accessToken);
 
   try {
-    const res = await fetch(
-      `${GITHUB_API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(
-        repo
-      )}/pulls?state=all&sort=created&direction=desc&per_page=10`,
-      { headers }
-    );
+    const res = await githubGet(repoPullsPath(owner, repo), accessToken);
 
     if (!res.ok) return [];
     const data: any[] = await res.json();
@@ -716,6 +743,44 @@ export async function fetchRepoPullRequests(
 const repoCommitsCache = new Map<string, { timestamp: number; commits: GitHubCommitItem[]; hasMore?: boolean }>();
 const COMMITS_CACHE_TTL_MS = 3 * 60 * 1000; // 3 minutes
 
+// The newest page is also kept in localStorage, so a project opened again shows its
+// commits at once while a fresh copy loads, instead of waiting ~2s for GitHub.
+const SAVED_COMMITS_PREFIX = 'goboard_commits:';
+const SAVED_COMMITS_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+function savedCommitsKey(owner: string, repo: string, size: number) {
+  return `${SAVED_COMMITS_PREFIX}${owner.toLowerCase()}/${repo.toLowerCase()}:${size}`;
+}
+
+function saveCommitsPage(owner: string, repo: string, size: number, page: RepoCommitsPage) {
+  try {
+    localStorage.setItem(savedCommitsKey(owner, repo, size), JSON.stringify({ at: Date.now(), ...page }));
+  } catch {
+    // Storage full or blocked (private browsing): the in-memory cache still works
+  }
+}
+
+/**
+ * The newest page of commits saved from an earlier visit, or null. Synchronous, so the
+ * timeline can show it on its first render; call fetchRepoCommitsPage to refresh.
+ */
+export function peekSavedRepoCommits(repoUrl: string, perPage: number = 30): RepoCommitsPage | null {
+  const parsed = parseGitHubRepoUrl(repoUrl);
+  if (!parsed) return null;
+  const size = Math.max(1, Math.min(perPage, 100));
+  const memo = repoCommitsCache.get(`${parsed.owner.toLowerCase()}/${parsed.repo.toLowerCase()}:p1:${size}`);
+  if (memo) return { commits: memo.commits, hasMore: !!memo.hasMore };
+  try {
+    const raw = localStorage.getItem(savedCommitsKey(parsed.owner, parsed.repo, size));
+    if (!raw) return null;
+    const saved = JSON.parse(raw);
+    if (!saved || !Array.isArray(saved.commits) || Date.now() - Number(saved.at) > SAVED_COMMITS_MAX_AGE_MS) return null;
+    return { commits: saved.commits, hasMore: !!saved.hasMore };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Fetches recent commits for a public GitHub repository.
  * Useful for displaying live git activity alongside or as project build journey updates.
@@ -737,6 +802,7 @@ function mapGitHubCommit(c: any, owner: string, repo: string): GitHubCommitItem 
     authorAvatarUrl: c.author?.avatar_url || undefined,
     date: c.commit?.author?.date || c.commit?.committer?.date || new Date().toISOString(),
     htmlUrl: c.html_url || `https://github.com/${owner}/${repo}/commit/${sha}`,
+    ...(Array.isArray(c.parents) && { parentCount: c.parents.length }),
   };
 }
 
@@ -769,12 +835,7 @@ export async function fetchRepoCommitsPage(
   }
 
   try {
-    const res = await fetch(
-      `${GITHUB_API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(
-        repo
-      )}/commits?per_page=${size}&page=${pageNum}`,
-      { headers: buildHeaders(accessToken) }
-    );
+    const res = await githubGet(repoCommitsPath(owner, repo, pageNum, size), accessToken);
 
     // 409 = empty repository; anything else non-OK we treat as "no commits".
     if (!res.ok) return { commits: [], hasMore: false };
@@ -786,6 +847,7 @@ export async function fetchRepoCommitsPage(
     const hasMore = /rel="next"/.test(res.headers.get('link') || '');
 
     repoCommitsCache.set(cacheKey, { timestamp: Date.now(), commits, hasMore });
+    if (pageNum === 1) saveCommitsPage(owner, repo, size, { commits, hasMore });
     return { commits, hasMore };
   } catch (err) {
     console.warn('fetchRepoCommitsPage failed:', err);
@@ -833,16 +895,8 @@ export async function fetchRepoStargazers(
     return cached.stargazers;
   }
 
-  const headers = buildHeaders(accessToken);
-  headers['Accept'] = 'application/vnd.github.v3.star+json';
-
   try {
-    const res = await fetch(
-      `${GITHUB_API_BASE}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(
-        repo
-      )}/stargazers?per_page=${Math.min(limit, 50)}`,
-      { headers }
-    );
+    const res = await githubGet(`${repoPath(owner, repo)}/stargazers?per_page=${Math.min(limit, 50)}`, accessToken, 'star');
 
     if (!res.ok) return [];
     const data: any[] = await res.json();

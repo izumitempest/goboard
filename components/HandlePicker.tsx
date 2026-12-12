@@ -67,7 +67,7 @@ export const HandlePicker: React.FC<HandlePickerProps> = ({
     <div>
       <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">{label}</label>
       <div
-        className={`flex items-center rounded-xl border bg-white dark:bg-neutral-900 focus-within:ring-2 focus-within:ring-gouni-primary/20 transition-all ${
+        className={`flex items-center rounded-xl border bg-white dark:bg-neutral-900 focus-within:ring-2 focus-within:ring-gouni-primary/20 transition ${
           status === 'invalid' || status === 'taken'
             ? 'border-red-400'
             : status === 'available'

@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import { Project } from '../types';
 import { formatDate, getProjectBadges } from '../services/utils';
 import { STATUS_CONFIG } from '../constants';
@@ -23,10 +23,8 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onClick, onVo
   const author = useResolvedUser(project.authorUid, project.displayName || project.studentName, project.authorPhotoURL);
 
   return (
-    <motion.div
-      whileHover={{ y: -4 }}
-      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-      className="group cursor-pointer"
+    <div
+      className="group cursor-pointer transition-transform duration-200 ease-out hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
       onClick={() => onClick(project)}
     >
       {/* Thumbnail */}
@@ -36,7 +34,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onClick, onVo
           alt={project.title}
           fallbackText={project.title}
           aspectRatio="aspect-[16/10]"
-          className="transition-transform duration-500 ease-out group-hover:scale-105"
+          className="group-hover:scale-105"
         />
 
         {/* Overlay on hover */}
@@ -44,7 +42,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onClick, onVo
 
         {/* Status pill top-right */}
         <div className="absolute top-3 right-3">
-          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/90 dark:bg-neutral-900/90 backdrop-blur-sm shadow-sm border border-transparent dark:border-neutral-700/50 ${STATUS_CONFIG[project.status].color}`}>
+          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/90 dark:bg-neutral-900/90 shadow-sm border border-transparent dark:border-neutral-700/50 ${STATUS_CONFIG[project.status].color}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${STATUS_CONFIG[project.status].dot}`} />
             {STATUS_CONFIG[project.status].label}
           </span>
@@ -55,7 +53,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onClick, onVo
           <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
             {project.openToContributions && (
               <span
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-700/95 dark:bg-emerald-700/90 backdrop-blur-sm text-white shadow-sm"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-700/95 dark:bg-emerald-700/90 text-white shadow-sm"
                 title="Open to Pull Requests & Student Contributions"
               >
                 <GitPullRequest className="w-3 h-3" /> Open to PRs
@@ -64,7 +62,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onClick, onVo
             {badges.map((badge) => (
               <span
                 key={badge.label}
-                className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/90 dark:bg-neutral-900/90 backdrop-blur-sm text-neutral-800 dark:text-neutral-200 shadow-sm border border-transparent dark:border-neutral-700/50"
+                className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/90 dark:bg-neutral-900/90 text-neutral-800 dark:text-neutral-200 shadow-sm border border-transparent dark:border-neutral-700/50"
               >
                 <span className="mr-1">{badge.icon}</span> {badge.label}
               </span>
@@ -74,7 +72,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onClick, onVo
 
         {/* Category pill bottom-left */}
         <div className="absolute bottom-3 left-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-          <span className="px-3 py-1 rounded-full text-[11px] font-medium bg-white/90 dark:bg-neutral-900/90 backdrop-blur-sm text-neutral-700 dark:text-neutral-200 border border-transparent dark:border-neutral-700/50">
+          <span className="px-3 py-1 rounded-full text-[11px] font-medium bg-white/90 dark:bg-neutral-900/90 text-neutral-700 dark:text-neutral-200 border border-transparent dark:border-neutral-700/50">
             {project.category}
           </span>
         </div>
@@ -94,7 +92,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onClick, onVo
                 whileHover={{ scale: 1.08 }}
                 whileTap={{ scale: 0.85 }}
                 onClick={(e) => { e.stopPropagation(); onToggleFavorite(e, project.id); }}
-                className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
+                className={`p-1.5 rounded-lg border transition cursor-pointer ${
                   favorited
                     ? 'border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400'
                     : 'border-neutral-200 dark:border-neutral-800 hover:border-blue-300 dark:hover:border-blue-700 hover:bg-blue-50 dark:hover:bg-blue-950/40 text-neutral-400 dark:text-neutral-500 hover:text-blue-500 dark:hover:text-blue-400'
@@ -111,7 +109,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onClick, onVo
               onClick={(e) => { e.stopPropagation(); onVote(e, project.id); }}
               disabled={disabled}
               aria-pressed={!!voted}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border transition-all group/vote cursor-pointer ${
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border transition group/vote cursor-pointer ${
                 voted
                   ? 'border-orange-300 dark:border-orange-700 bg-orange-50 dark:bg-orange-950/50 text-orange-600 dark:text-orange-400'
                   : 'border-neutral-200 dark:border-neutral-800 hover:border-orange-300 dark:hover:border-orange-700 hover:bg-orange-50 dark:hover:bg-orange-950/40'
@@ -179,6 +177,6 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project, onClick, onVo
           )}
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 };

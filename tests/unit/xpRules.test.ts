@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasRewardableOnboarding } from '../../api/_lib/xpRules.ts';
+import { hasRewardableOnboarding } from '../../shared/xpRules';
 
 describe('hasRewardableOnboarding', () => {
   it('pays once department and a valid level are filled in', () => {

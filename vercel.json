@@ -46,7 +46,23 @@
     },
     {
       "source": "/sitemap.xml",
-      "destination": "/api/sitemap"
+      "destination": "/api/site?route=sitemap"
+    },
+    {
+      "source": "/api/sitemap",
+      "destination": "/api/site?route=sitemap"
+    },
+    {
+      "source": "/api/docs",
+      "destination": "/api/site?route=docs"
+    },
+    {
+      "source": "/api/claim-handle",
+      "destination": "/api/names?route=claim-handle"
+    },
+    {
+      "source": "/api/project-availability",
+      "destination": "/api/names?route=project-availability"
     },
     {
       "source": "/u/:id",

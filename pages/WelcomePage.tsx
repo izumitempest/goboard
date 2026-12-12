@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import {
   Sparkles,
   CheckCircle2,
@@ -420,7 +420,7 @@ export const WelcomePage: React.FC = () => {
             {[1, 2, 3, 4, 5].map((s) => (
               <div
                 key={s}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
+                className={`h-1.5 rounded-full transition duration-300 ${
                   s === step
                     ? 'w-6 bg-gouni-primary dark:bg-white'
                     : s < step
@@ -486,7 +486,7 @@ export const WelcomePage: React.FC = () => {
                       setError(null);
                     }}
                     placeholder="e.g. Chinaza Okafor"
-                    className="w-full px-4 py-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-sm focus:ring-2 focus:ring-gouni-primary/20 focus:border-gouni-primary outline-none transition-all text-neutral-900 dark:text-white placeholder:text-neutral-400"
+                    className="w-full px-4 py-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-sm focus:ring-2 focus:ring-gouni-primary/20 focus:border-gouni-primary outline-none transition text-neutral-900 dark:text-white placeholder:text-neutral-400"
                   />
                 </div>
 
@@ -505,7 +505,7 @@ export const WelcomePage: React.FC = () => {
                       if (department.trim()) setShowDeptDropdown(true);
                     }}
                     placeholder="e.g. Computer Science"
-                    className="w-full px-4 py-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-sm focus:ring-2 focus:ring-gouni-primary/20 focus:border-gouni-primary outline-none transition-all text-neutral-900 dark:text-white placeholder:text-neutral-400"
+                    className="w-full px-4 py-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-sm focus:ring-2 focus:ring-gouni-primary/20 focus:border-gouni-primary outline-none transition text-neutral-900 dark:text-white placeholder:text-neutral-400"
                   />
 
                   {showDeptDropdown && filteredDeptSuggestions.length > 0 && (
@@ -530,7 +530,7 @@ export const WelcomePage: React.FC = () => {
                         key={d}
                         type="button"
                         onClick={() => selectDepartmentSuggestion(d)}
-                        className={`text-[11px] px-2.5 py-1 rounded-lg border transition-all cursor-pointer ${
+                        className={`text-[11px] px-2.5 py-1 rounded-lg border transition cursor-pointer ${
                           department === d
                             ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-950 border-neutral-900 dark:border-white'
                             : 'bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-800 hover:border-neutral-400'
@@ -569,7 +569,7 @@ export const WelcomePage: React.FC = () => {
                       setAcademicLevel(e.target.value as AcademicLevel);
                       setError(null);
                     }}
-                    className="w-full px-4 py-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-sm focus:ring-2 focus:ring-gouni-primary/20 focus:border-gouni-primary outline-none transition-all text-neutral-900 dark:text-white"
+                    className="w-full px-4 py-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-sm focus:ring-2 focus:ring-gouni-primary/20 focus:border-gouni-primary outline-none transition text-neutral-900 dark:text-white"
                   >
                     <option value="">Select Level</option>
                     {ACADEMIC_LEVELS.map((lvl) => (
@@ -641,7 +641,7 @@ export const WelcomePage: React.FC = () => {
                       key={opt.id}
                       type="button"
                       onClick={() => toggleInterest(opt.id)}
-                      className={`text-left p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
+                      className={`text-left p-4 rounded-2xl border transition cursor-pointer flex flex-col justify-between ${
                         selected
                           ? 'border-gouni-primary bg-gouni-primary/5 dark:bg-gouni-primary/10 shadow-xs'
                           : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-neutral-300 dark:hover:border-neutral-700'
@@ -753,7 +753,7 @@ export const WelcomePage: React.FC = () => {
                     type="button"
                     onClick={handleGitHubConnect}
                     disabled={connectingGh}
-                    className="w-full flex items-center justify-center gap-2.5 py-3 rounded-xl bg-white text-neutral-950 font-bold text-sm hover:bg-neutral-100 transition-all cursor-pointer disabled:opacity-60"
+                    className="w-full flex items-center justify-center gap-2.5 py-3 rounded-xl bg-white text-neutral-950 font-bold text-sm hover:bg-neutral-100 transition cursor-pointer disabled:opacity-60"
                   >
                     {connectingGh ? (
                       <>
@@ -822,7 +822,7 @@ export const WelcomePage: React.FC = () => {
                     <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-2">
                       Upload clear photo of your Student ID
                     </label>
-                    <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-neutral-200 dark:border-neutral-800 rounded-xl hover:border-neutral-400 dark:hover:border-neutral-700 transition-all cursor-pointer bg-neutral-50/50 dark:bg-neutral-950/50">
+                    <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-neutral-200 dark:border-neutral-800 rounded-xl hover:border-neutral-400 dark:hover:border-neutral-700 transition cursor-pointer bg-neutral-50/50 dark:bg-neutral-950/50">
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp"

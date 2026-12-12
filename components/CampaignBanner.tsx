@@ -1,6 +1,6 @@
 import { ACTIVE_QUESTS } from '../shared/questsConfig';
 import React, { useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import { CampaignConfig, Project } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { campaignPhase, rubricTotal, type Campaign } from '../shared/campaigns';
@@ -170,7 +170,7 @@ export const CampaignBanner: React.FC<CampaignBannerProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveView('quests')}
-                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
                     activeView === 'quests'
                       ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-2xs'
                       : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200'
@@ -186,7 +186,7 @@ export const CampaignBanner: React.FC<CampaignBannerProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveView('bounty')}
-                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
                     activeView === 'bounty'
                       ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-2xs'
                       : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200'
@@ -208,7 +208,7 @@ export const CampaignBanner: React.FC<CampaignBannerProps> = ({
                   </span>
                   <div className="w-20 h-1.5 bg-neutral-200 dark:bg-neutral-800 rounded-full overflow-hidden hidden sm:block">
                     <div
-                      className="h-full bg-neutral-900 dark:bg-white rounded-full transition-all duration-500"
+                      className="h-full bg-neutral-900 dark:bg-white rounded-full transition-[width] duration-500"
                       style={{ width: `${campaignXpPercent}%` }}
                     />
                   </div>
@@ -450,7 +450,7 @@ export const CampaignBanner: React.FC<CampaignBannerProps> = ({
 
                           <div className="w-full h-2 bg-neutral-200 dark:bg-neutral-800 rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-neutral-900 dark:bg-white rounded-full transition-all duration-500"
+                              className="h-full bg-neutral-900 dark:bg-white rounded-full transition-[width] duration-500"
                               style={{ width: `${campaignXpPercent}%` }}
                             />
                           </div>

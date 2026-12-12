@@ -1,5 +1,7 @@
 import { Project, Badge } from '../types';
 
+// Anonymous comments were removed. These are the words their generated names used
+// ("SwiftFox_42"), kept so the ones already posted stay anonymous.
 const ADJECTIVES = ['Silent', 'Binary', 'Crypto', 'Pixel', 'Quantum', 'Rapid', 'Cyber', 'Null', 'Mega', 'Giga', 'Nano', 'Happy', 'Angry', 'Swift'];
 const NOUNS = ['Coder', 'Byte', 'Glitch', 'Surfer', 'Ninja', 'Wizard', 'Script', 'Bot', 'Compiler', 'Server', 'Node', 'Badger', 'Fox', 'Hawk'];
 
@@ -10,12 +12,10 @@ export const generateSlug = (title: string): string => {
     .replace(/^-+|-+$/g, '');    // Remove leading/trailing hyphens
 };
 
-export const generateAnonymousName = (): string => {
-  const adj = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
-  const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)];
-  const num = Math.floor(Math.random() * 999);
-  return `${adj}${noun}_${num}`;
-};
+const ANONYMOUS_NAME = new RegExp(`^(${ADJECTIVES.join('|')})(${NOUNS.join('|')})_\\d{1,3}$`);
+
+/** True for the generated names of comments posted anonymously, e.g. "SwiftFox_42". */
+export const isAnonymousName = (name?: string | null): boolean => ANONYMOUS_NAME.test(String(name || ''));
 
 export const formatDate = (dateString: string): string => {
   const options: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' };

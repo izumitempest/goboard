@@ -44,7 +44,7 @@ const LitClubComingSoonPage: React.FC = () => {
 
       {/* Coming soon card */}
       <div className="absolute inset-0 flex items-start justify-center p-4 pt-16 sm:pt-28">
-        <div className="w-full max-w-md rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-900/95 shadow-2xl backdrop-blur p-7 text-center">
+        <div className="w-full max-w-md rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-900/95 shadow-2xl p-7 text-center">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400">
             <BookOpen className="h-6 w-6" />
           </div>

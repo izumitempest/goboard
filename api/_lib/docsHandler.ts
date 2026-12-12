@@ -1,10 +1,8 @@
-import { campaignFromData, campaignPhase, pickActiveCampaign, PUBLIC_CAMPAIGN_STATUSES } from '../shared/campaigns.js';
+import { campaignFromData, campaignPhase, pickActiveCampaign, PUBLIC_CAMPAIGN_STATUSES } from '../../shared/campaigns.js';
 import fs from 'fs';
 import path from 'path';
 
-export const config = {
-  runtime: 'nodejs',
-};
+// GET /api/docs, served by api/site.ts (vercel.json rewrites it there).
 
 const CANONICAL_RANKS = [
   { rank: 'Freshman Coder', min: 0, max: 99, emoji: '🎓' },
@@ -85,7 +83,7 @@ const CANONICAL_QUESTS = [
 /** The featured campaign from the admin editor, in a compact public shape (null if none). */
 async function loadActiveCampaign() {
   try {
-    const adminMod = await import('./_lib/admin.js');
+    const adminMod = await import('./admin.js');
     if (!adminMod.hasServiceAccountCredentials()) return null;
     const snap = await adminMod
       .getAdminDb()
@@ -143,7 +141,7 @@ export default async function handler(req: any, res: any) {
       const candidates = [
         path.join(process.cwd(), 'public', 'llms-full.txt'),
         path.join(process.cwd(), 'dist', 'llms-full.txt'),
-        path.join(__dirname, '..', 'public', 'llms-full.txt'),
+        path.join(__dirname, '..', '..', 'public', 'llms-full.txt'),
       ];
 
       for (const p of candidates) {

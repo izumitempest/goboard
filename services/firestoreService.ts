@@ -35,6 +35,7 @@ import {
   getCountFromServer,
   type QueryDocumentSnapshot,
   type DocumentData,
+  type DocumentReference,
 } from 'firebase/firestore';
 import { updateProfile } from 'firebase/auth';
 import { db, auth } from './firebase';
@@ -167,6 +168,11 @@ function tsToISO(ts: any): string {
   if (!ts) return new Date().toISOString();
   if (ts.toDate) return ts.toDate().toISOString();
   return new Date(ts).toISOString();
+}
+
+/** A project from its raw stored fields (e.g. the copy api/render.ts sends with the page). */
+export function projectFromData(id: string, data: any): Project {
+  return projectFromDoc({ id, data: () => data });
 }
 
 function projectFromDoc(docSnap: any): Project {
@@ -487,34 +493,33 @@ export async function deleteProject(projectId: string, userId: string) {
   await batch.commit();
 }
 
+/** Firestore batches cap at 500 operations; commit each chunk and await it. */
+async function deleteInBatches(refs: DocumentReference[]): Promise<number> {
+  let deleted = 0;
+  for (let i = 0; i < refs.length; i += 500) {
+    const batch = writeBatch(db);
+    for (const ref of refs.slice(i, i + 500)) {
+      batch.delete(ref);
+    }
+    await batch.commit();
+    deleted += Math.min(500, refs.length - i);
+  }
+  return deleted;
+}
+
 export async function resetDatabase() {
-  console.warn('⚠️  RESETTING DATABASE: Deleting all projects, votes, and comments...');
+  console.warn('⚠️  RESETTING DATABASE: Deleting all projects and votes...');
 
-  // Delete all projects
-  const projectsSnap = await getDocs(projectsCol);
-  let batch = writeBatch(db);
-  projectsSnap.docs.forEach((doc, idx) => {
-    if (idx > 0 && idx % 500 === 0) {
-      batch.commit();
-      batch = writeBatch(db);
-    }
-    batch.delete(doc.ref);
-  });
-  await batch.commit();
+  // Collect everything first so partial failure surfaces before the first delete.
+  const [projectsSnap, votesSnap] = await Promise.all([
+    getDocs(projectsCol),
+    getDocs(votesCol),
+  ]);
 
-  // Delete all votes
-  const votesSnap = await getDocs(votesCol);
-  batch = writeBatch(db);
-  votesSnap.docs.forEach((doc, idx) => {
-    if (idx > 0 && idx % 500 === 0) {
-      batch.commit();
-      batch = writeBatch(db);
-    }
-    batch.delete(doc.ref);
-  });
-  await batch.commit();
+  const deletedProjects = await deleteInBatches(projectsSnap.docs.map((d) => d.ref));
+  const deletedVotes = await deleteInBatches(votesSnap.docs.map((d) => d.ref));
 
-  console.log('✓ Database reset complete. Users collection preserved.');
+  console.log(`✓ Database reset complete. Deleted ${deletedProjects} projects and ${deletedVotes} votes. Users collection preserved.`);
 }
 
 // ─── Voting ───
@@ -663,20 +668,7 @@ export async function addComment(projectId: string, comment: Comment) {
   const snap = await getDoc(projectRef);
   if (!snap.exists()) return;
 
-  // Ensure parentUpdateId is either null or explicitly set
-  if (!comment.parentUpdateId) {
-    comment.parentUpdateId = null;
-  }
-
-  // Ensure parentCommentId is either null or explicitly set
-  if (!comment.parentCommentId) {
-    comment.parentCommentId = null;
-  }
-
-  // Firestore rejects undefined; only keep the commit reference when there is one
-  if (!comment.parentCommit) {
-    delete comment.parentCommit;
-  }
+  normalizeCommentParentRefs(comment);
   normalizeCommentMentions(comment);
   const notified = new Set<string>();
 
@@ -700,6 +692,8 @@ export async function addComment(projectId: string, comment: Comment) {
       ...(comment.parentUpdateId && { parentUpdateId: comment.parentUpdateId }),
       message: comment.parentCommit
         ? `${comment.author} commented on commit ${comment.parentCommit.shortSha}`
+        : comment.parentUpdateId
+        ? `${comment.author} commented on your update`
         : `${comment.author} commented on your project`,
       previewText: comment.content.substring(0, 100),
       viewedAt: null,
@@ -1052,28 +1046,6 @@ export function subscribeToPendingProjects(callback: (projects: Project[]) => vo
 
 // ─── XP ───
 
-export const XP_VALUES = {
-  SUBMIT_PROJECT: 50,
-  PROJECT_APPROVED: 50,
-  RECEIVE_VOTE: 3,
-  LEAVE_COMMENT: 3,
-  RECEIVE_COMMENT: 5,
-  FIRST_PROJECT: 100,
-  VOTE_MILESTONE_10: 25,
-  VOTE_MILESTONE_50: 75,
-  LOGIN_STREAK: 10,
-  GITHUB_ACTIVE_DAY: 15,
-  GITHUB_REPO_CONTRIBUTION: 30,
-  COMMENT_XP_DAILY_CAP: 25,
-  MIN_VOTES_FOR_XP: 3,
-  MIN_ACCOUNT_AGE_DAYS: 7,
-} as const;
-
-// Deprecated legacy shim - XP awards are now server-authoritative via reportXpEvent
-export async function awardXP(userId: string, amount: number, action?: string) {
-  console.warn('awardXP is deprecated. All XP awards are server-authoritative via reportXpEvent.');
-}
-
 // ─── Comment XP ───
 
 export async function awardCommentXP(
@@ -1290,6 +1262,18 @@ export function subscribeToUserNotifications(
 }
 
 /** Keeps only tags still in the text; drops the field when there are none (Firestore rejects undefined). */
+/**
+ * Firestore rejects `undefined` anywhere in a document, so parent references must be
+ * explicit: null for the link fields we always write, absent for the optional commit
+ * ref. Shared by project and writing comments so the two paths can't drift.
+ */
+function normalizeCommentParentRefs(comment: Comment) {
+  if (!comment.parentUpdateId) comment.parentUpdateId = null;
+  if (!comment.parentCommentId) comment.parentCommentId = null;
+  // Only keep the commit reference when there is one
+  if (!comment.parentCommit) delete comment.parentCommit;
+}
+
 function normalizeCommentMentions(comment: Comment) {
   const kept = keepMentionsInText(comment.content || '', comment.mentions || []);
   if (kept.length) comment.mentions = kept;
@@ -1847,7 +1831,7 @@ export async function addWritingComment(writingId: string, comment: Comment) {
   const snap = await getDoc(writingRef);
   if (!snap.exists()) return;
 
-  if (!comment.parentCommentId) comment.parentCommentId = null;
+  normalizeCommentParentRefs(comment);
   normalizeCommentMentions(comment);
   const notified = new Set<string>();
 
@@ -2044,21 +2028,24 @@ export async function updateCampaignConfig(
   updates: Partial<CampaignConfig>,
   adminUid: string
 ): Promise<void> {
-  const current = readCachedCampaignConfig();
-  const nextConfig = normalizeCampaignConfig({
-    ...current,
-    ...updates,
-    updatedAt: new Date().toISOString(),
-    updatedBy: adminUid,
+  // Read-modify-write inside a transaction: merging against the localStorage
+  // cache loses concurrent admin edits (two admins overlapping in time).
+  const nextConfig = await runTransaction(db, async (tx) => {
+    const snap = await tx.get(campaignConfigDoc);
+    const current = snap.exists()
+      ? normalizeCampaignConfig(snap.data() as Record<string, any>)
+      : DEFAULT_CAMPAIGN_CONFIG;
+    const merged = normalizeCampaignConfig({
+      ...current,
+      ...updates,
+      updatedAt: new Date().toISOString(),
+      updatedBy: adminUid,
+    });
+    tx.set(campaignConfigDoc, merged, { merge: true });
+    return merged;
   });
 
   writeCachedCampaignConfig(nextConfig);
-
-  await setDoc(
-    campaignConfigDoc,
-    nextConfig,
-    { merge: true }
-  );
 }
 
 export function subscribeToCourseBounties(callback: (bounties: CourseBountySummary[]) => void) {

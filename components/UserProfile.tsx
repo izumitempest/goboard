@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { RANKS, RANK_EMOJIS, formatDate, formatTimeAgo } from '../services/utils';
@@ -700,7 +700,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
               type="button"
               onClick={() => bannerInputRef.current?.click()}
               disabled={uploadingBanner}
-              className="px-3 py-1.5 rounded-xl bg-black/45 hover:bg-black/65 backdrop-blur-md text-white text-xs font-medium flex items-center gap-1.5 transition-all border border-white/15 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-black/45 hover:bg-black/65 backdrop-blur-md text-white text-xs font-medium flex items-center gap-1.5 transition border border-white/15 cursor-pointer"
             >
               <Camera className="w-3.5 h-3.5" />
               {uploadingBanner ? 'Uploading...' : 'Banner Photo'}
@@ -708,7 +708,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
             <button
               type="button"
               onClick={() => setShowCustomizeModal(true)}
-              className="px-3 py-1.5 rounded-xl bg-white/90 hover:bg-white text-neutral-900 text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-white/90 hover:bg-white text-neutral-900 text-xs font-semibold flex items-center gap-1.5 shadow-sm transition cursor-pointer"
             >
               <Palette className="w-3.5 h-3.5" />
               Customize Profile
@@ -811,7 +811,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
               <button
                 type="button"
                 onClick={() => handleTabChange('wallet')}
-                className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-gradient-to-r from-amber-50 to-yellow-50 dark:from-amber-950/30 dark:to-yellow-950/20 border border-amber-200/80 dark:border-amber-800/50 hover:border-amber-300 dark:hover:border-amber-700 transition-all text-left cursor-pointer"
+                className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-gradient-to-r from-amber-50 to-yellow-50 dark:from-amber-950/30 dark:to-yellow-950/20 border border-amber-200/80 dark:border-amber-800/50 hover:border-amber-300 dark:hover:border-amber-700 transition text-left cursor-pointer"
               >
                 <div className="w-7 h-7 rounded-xl bg-amber-400/20 flex items-center justify-center text-amber-700 dark:text-amber-300">
                   <Coins className="w-4 h-4" />
@@ -907,7 +907,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => handleTabChange('overview')}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${activeTab === 'overview'
+              className={`px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 whitespace-nowrap cursor-pointer ${activeTab === 'overview'
                 ? 'bg-neutral-900 dark:bg-neutral-800 text-white shadow-xs border dark:border-neutral-700'
                 : 'text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-neutral-100'
                 }`}
@@ -921,7 +921,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => handleTabChange('wallet')}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${activeTab === 'wallet'
+              className={`px-4 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-2 whitespace-nowrap cursor-pointer ${activeTab === 'wallet'
                 ? 'bg-neutral-900 dark:bg-neutral-800 text-white shadow-xs border dark:border-neutral-700'
                 : 'text-neutral-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-900 dark:hover:text-neutral-100'
                 }`}
@@ -975,7 +975,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
 
             <div className="relative w-full h-3 bg-neutral-100 dark:bg-neutral-800 rounded-full overflow-hidden">
               <div
-                className="absolute top-0 left-0 h-full rounded-full transition-all duration-700 ease-out"
+                className="absolute top-0 left-0 h-full rounded-full transition-[width] duration-700 ease-out"
                 style={{
                   width: `${progressInTier}%`,
                   backgroundColor: accentColor,
@@ -1086,7 +1086,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
                       type="button"
                       onClick={handleConnectGitHubOAuth}
                       disabled={connectingGitHub}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 dark:bg-neutral-100 dark:hover:bg-white text-white dark:text-neutral-900 text-xs font-semibold transition-all shadow-xs disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 dark:bg-neutral-100 dark:hover:bg-white text-white dark:text-neutral-900 text-xs font-semibold transition shadow-xs disabled:opacity-50 cursor-pointer"
                     >
                       <Github className="w-4 h-4" />
                       {connectingGitHub ? 'Connecting...' : 'Connect with GitHub'}
@@ -1275,7 +1275,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
                       {profile.githubProfile.topRepos.slice(0, 4).map((repo) => (
                         <div
                           key={repo.id}
-                          className="p-3.5 rounded-2xl border border-neutral-200/80 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 bg-neutral-50/50 dark:bg-neutral-800/40 hover:bg-neutral-50 dark:hover:bg-neutral-800/70 transition-all group flex flex-col justify-between relative"
+                          className="p-3.5 rounded-2xl border border-neutral-200/80 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 bg-neutral-50/50 dark:bg-neutral-800/40 hover:bg-neutral-50 dark:hover:bg-neutral-800/70 transition group flex flex-col justify-between relative"
                         >
                           <div>
                             <div className="flex items-center justify-between gap-2">
@@ -1383,7 +1383,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
                           href={c.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="p-3 rounded-2xl border border-neutral-200/70 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 bg-neutral-50/50 dark:bg-neutral-800/40 hover:bg-neutral-50 dark:hover:bg-neutral-800/70 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-2 group"
+                          className="p-3 rounded-2xl border border-neutral-200/70 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 bg-neutral-50/50 dark:bg-neutral-800/40 hover:bg-neutral-50 dark:hover:bg-neutral-800/70 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2 group"
                         >
                           <div className="flex items-start sm:items-center gap-2.5 min-w-0">
                             <span className="shrink-0 p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 mt-0.5 sm:mt-0">
@@ -1440,7 +1440,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
                   <div
                     key={project.id}
                     onClick={() => onProjectClick(project)}
-                    className="flex items-center gap-4 bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-4 hover:border-neutral-300 dark:hover:border-neutral-700 hover:shadow-card-hover transition-all cursor-pointer"
+                    className="flex items-center gap-4 bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-4 hover:border-neutral-300 dark:hover:border-neutral-700 hover:shadow-card-hover transition cursor-pointer"
                   >
                     <div className="w-16 h-12 rounded-xl bg-neutral-100 dark:bg-neutral-800 overflow-hidden shrink-0">
                       <img src={project.imageUrl || undefined} alt="" className="w-full h-full object-cover" />
@@ -1486,7 +1486,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
                   <div
                     key={project.id}
                     onClick={() => onProjectClick(project)}
-                    className="flex items-center gap-4 bg-white dark:bg-neutral-900 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 p-4 hover:border-emerald-300 dark:hover:border-emerald-700 hover:shadow-card-hover transition-all cursor-pointer"
+                    className="flex items-center gap-4 bg-white dark:bg-neutral-900 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 p-4 hover:border-emerald-300 dark:hover:border-emerald-700 hover:shadow-card-hover transition cursor-pointer"
                   >
                     <div className="w-16 h-12 rounded-xl bg-neutral-100 dark:bg-neutral-800 overflow-hidden shrink-0">
                       <img src={project.imageUrl || undefined} alt="" className="w-full h-full object-cover" />
@@ -1817,7 +1817,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40"
             onClick={() => setShowCustomizeModal(false)}
           >
             <motion.div
@@ -1876,7 +1876,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
                         }));
                       }
                     }}
-                    className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer ${
                       bannerTab === 'presets'
                         ? 'bg-white dark:bg-neutral-700 text-neutral-900 dark:text-white shadow-2xs'
                         : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200'
@@ -1903,7 +1903,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
                         bannerCustomGradient: grad,
                       }));
                     }}
-                    className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5 cursor-pointer ${
                       bannerTab === 'custom'
                         ? 'bg-white dark:bg-neutral-700 text-neutral-900 dark:text-white shadow-2xs'
                         : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200'
@@ -1930,7 +1930,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
                               bannerCustomGradient: null,
                             })
                           }
-                          className={`h-13 rounded-xl overflow-hidden relative border-2 transition-all text-left cursor-pointer ${
+                          className={`h-13 rounded-xl overflow-hidden relative border-2 transition text-left cursor-pointer ${
                             isSelected
                               ? 'border-neutral-900 dark:border-white scale-[1.02] shadow-xs ring-1 ring-neutral-900 dark:ring-white'
                               : 'border-transparent opacity-85 hover:opacity-100'
@@ -1964,7 +1964,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
                         </button>
                       </div>
                       <div
-                        className="h-16 w-full rounded-xl shadow-inner relative overflow-hidden flex items-center px-4 justify-between transition-all"
+                        className="h-16 w-full rounded-xl shadow-inner relative overflow-hidden flex items-center px-4 justify-between transition"
                         style={{
                           background:
                             customForm.bannerCustomGradient ||
@@ -2020,7 +2020,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
                               key={d.label}
                               type="button"
                               onClick={() => handleUpdateCustomGradient({ type: d.type, deg: d.deg })}
-                              className={`px-2.5 py-1 text-xs font-medium rounded-lg border transition-all cursor-pointer ${
+                              className={`px-2.5 py-1 text-xs font-medium rounded-lg border transition cursor-pointer ${
                                 isSelected
                                   ? 'bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 border-neutral-900 dark:border-neutral-100 shadow-2xs font-semibold'
                                   : 'bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-700'
@@ -2192,7 +2192,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
                             key={p.label}
                             type="button"
                             onClick={() => handleApplyPalette(p)}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 hover:border-neutral-300 dark:hover:border-neutral-600 text-[11px] font-medium text-neutral-700 dark:text-neutral-300 transition-all shadow-2xs cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 hover:border-neutral-300 dark:hover:border-neutral-600 text-[11px] font-medium text-neutral-700 dark:text-neutral-300 transition shadow-2xs cursor-pointer"
                           >
                             <span
                               className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
@@ -2287,7 +2287,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
                             key={c.value}
                             type="button"
                             onClick={() => setCustomForm({ ...customForm, accentColor: c.value })}
-                            className={`w-7 h-7 rounded-xl transition-all flex items-center justify-center border border-black/10 dark:border-white/10 shadow-2xs cursor-pointer ${
+                            className={`w-7 h-7 rounded-xl transition flex items-center justify-center border border-black/10 dark:border-white/10 shadow-2xs cursor-pointer ${
                               isSelected
                                 ? 'scale-115 ring-2 ring-offset-2 ring-neutral-900 dark:ring-white dark:ring-offset-neutral-900'
                                 : 'hover:scale-105'
@@ -2384,7 +2384,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40"
             onClick={() => setShowEditName(false)}
           >
             <motion.div
@@ -2415,7 +2415,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({ onBack, onProjectClick
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     placeholder="Enter your new display name"
-                    className="w-full px-3.5 py-2.5 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 rounded-xl focus:ring-2 focus:ring-gouni-primary/20 focus:border-gouni-primary/40 outline-none text-sm transition-all"
+                    className="w-full px-3.5 py-2.5 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 rounded-xl focus:ring-2 focus:ring-gouni-primary/20 focus:border-gouni-primary/40 outline-none text-sm transition"
                     autoFocus
                   />
                 </div>

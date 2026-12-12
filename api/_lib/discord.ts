@@ -35,7 +35,7 @@ export type DiscordEvent =
       title: string;
       slug?: string | null;
       projectId: string;
-      /** As shown on GoBoard (an anonymous comment keeps its generated name). */
+      /** As shown on GoBoard (an older anonymous comment keeps its generated name). */
       author: string;
       content: string;
       /** What it's on: a reply, an update, a commit, or the project itself. */
@@ -141,7 +141,7 @@ export function buildDiscordMessage(event: DiscordEvent): Record<string, unknown
     }
     case 'project_comment':
       embed = {
-        // No profile link: anonymous comments must stay anonymous
+        // No profile link: older anonymous comments must stay anonymous
         title: `💬 ${escapeDiscord(event.author, 80)}${event.context ? ` ${escapeDiscord(event.context, 120)}` : ' commented'}`,
         url: projectUrl(event.projectId, event.slug),
         description: escapeDiscord(event.content, 600),

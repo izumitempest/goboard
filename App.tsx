@@ -3,7 +3,8 @@ import { useNavigate, useLocation, Outlet, ScrollRestoration } from 'react-route
 import { HeaderSearch } from './components/HeaderSearch';
 import { noteInAppNavigation } from './utils/inAppNavigation';
 import { useEscapeKey } from './utils/useEscapeKey';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
+import { hasEmbeddedProjectFor } from './services/embeddedData';
 import { Project, Category, CampaignConfig, SortOption } from './types';
 import { CATEGORIES } from './constants';
 import { SubmitProjectModal } from './components/SubmitProjectModal';
@@ -236,7 +237,8 @@ const App: React.FC = () => {
       }
     };
 
-    if (firestoreReady) {
+    // A project page that arrived with its project can show straight away
+    if (firestoreReady || hasEmbeddedProjectFor(window.location.pathname)) {
       hideLoading();
     } else {
       const timer = setTimeout(hideLoading, 1200);
@@ -361,7 +363,7 @@ const App: React.FC = () => {
       <OfflineBanner />
 
       {/* ── Navbar ── */}
-      <header className="sticky top-0 z-40 bg-white/80 dark:bg-neutral-950/80 backdrop-blur-xl border-b border-neutral-200/60 dark:border-neutral-800/80">
+      <header className="sticky top-0 z-40 bg-white/95 dark:bg-neutral-950/95 border-b border-neutral-200/60 dark:border-neutral-800/80">
         <div className="max-w-[1440px] mx-auto px-6 h-16 flex items-center justify-between">
 
           <div className="flex items-center gap-4 xl:gap-8 min-w-0 flex-1">
@@ -463,7 +465,7 @@ const App: React.FC = () => {
                  type="button"
                  onClick={() => openCampaignHub('upload')}
                  title="GoCoins Balance"
-                 className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/40 hover:from-amber-100 dark:hover:from-amber-900/50 hover:to-orange-100 border border-amber-200/80 dark:border-amber-800/80 text-amber-900 dark:text-amber-200 transition-all shadow-2xs cursor-pointer"
+                 className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/40 hover:from-amber-100 dark:hover:from-amber-900/50 hover:to-orange-100 border border-amber-200/80 dark:border-amber-800/80 text-amber-900 dark:text-amber-200 transition shadow-2xs cursor-pointer"
                >
                  <Coins className="w-4 h-4 text-amber-500 shrink-0" />
                  <span className="text-xs font-extrabold tabular-nums">
@@ -481,7 +483,7 @@ const App: React.FC = () => {
                  type="button"
                  onClick={() => openCampaignHub('quests')}
                  title="Builder XP & Quests"
-                 className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50/80 hover:bg-blue-100/80 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 border border-blue-200/80 dark:border-blue-800/80 text-blue-900 dark:text-blue-200 transition-all shadow-2xs cursor-pointer"
+                 className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50/80 hover:bg-blue-100/80 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 border border-blue-200/80 dark:border-blue-800/80 text-blue-900 dark:text-blue-200 transition shadow-2xs cursor-pointer"
                >
                  <Sparkles className="w-3.5 h-3.5 text-blue-500 shrink-0" />
                  <span className="text-xs font-extrabold tabular-nums">
@@ -630,7 +632,7 @@ const App: React.FC = () => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm lg:hidden"
+            className="fixed inset-0 z-50 bg-black/60 lg:hidden"
             onClick={() => setIsMobileMenuOpen(false)}
           >
             <motion.div

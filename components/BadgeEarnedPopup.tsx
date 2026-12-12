@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { BADGES, type AwardedBadge } from '../shared/badges';
 import { BadgeIcon } from './BadgeIcon';

@@ -76,7 +76,7 @@ export const WritingCard: React.FC<WritingCardProps> = ({ writing, onClick, onVo
 
         {/* Genre pill bottom-left */}
         <div className="relative z-10 self-end">
-          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/90 dark:bg-neutral-900/90 backdrop-blur-sm shadow-sm border ${genre.border} ${genre.text}`}>
+          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/90 dark:bg-neutral-900/90 shadow-sm border ${genre.border} ${genre.text}`}>
             {genre.icon}
             {genre.label}
           </span>
@@ -94,7 +94,7 @@ export const WritingCard: React.FC<WritingCardProps> = ({ writing, onClick, onVo
             onClick={(e) => { e.stopPropagation(); onVote(e, writing.id); }}
             disabled={disabled}
             aria-pressed={!!voted}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border transition-all shrink-0 group/vote cursor-pointer ${
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border transition shrink-0 group/vote cursor-pointer ${
               voted
                 ? 'border-orange-300 dark:border-orange-800 bg-orange-50 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400'
                 : 'border-surface-border dark:border-neutral-800 hover:border-orange-300 dark:hover:border-orange-800 hover:bg-orange-50 dark:hover:bg-orange-950/40'

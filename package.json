@@ -14,15 +14,15 @@
     "test:rules": "npx -y firebase-tools@15 emulators:exec --only firestore --project demo-goboard \"vitest run --project rules\""
   },
   "dependencies": {
-    "@google/genai": "^1.41.0",
+    "@google/genai": "^1.52.0",
     "firebase": "^12.9.0",
-    "firebase-admin": "^14.5.0",
+    "firebase-admin": "^14.6.0",
     "framer-motion": "^14.6.0",
     "lucide-react": "^0.564.0",
     "qrcode": "^1.5.4",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
-    "react-router-dom": "^7.13.1"
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",
@@ -35,7 +35,10 @@
     "sharp": "^0.35.5",
     "tailwindcss": "^4.3.3",
     "typescript": "~5.8.2",
-    "vite": "^6.2.0",
-    "vitest": "^3.2.7"
+    "vite": "^6.4.6",
+    "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.6"
   }
 }

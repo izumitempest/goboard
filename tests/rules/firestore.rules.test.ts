@@ -20,6 +20,7 @@ import {
   increment,
   arrayUnion,
   Timestamp,
+  writeBatch,
 } from 'firebase/firestore';
 
 // Runs against the Firestore emulator: `npm run test:rules`
@@ -627,5 +628,89 @@ describe('Discord thread records', () => {
   it('commit summary state is server-only too', async () => {
     await assertFails(getDoc(doc(as(ALICE), 'commitDigests', 'p1')));
     await assertFails(setDoc(doc(as(ALICE), 'commitDigests', 'p1'), { lastCheckedAt: '2026-01-01' }));
+  });
+});
+
+describe('self-votes', () => {
+  const seedOwned = async () =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'projects', 'p-alice'), {
+        authorUid: ALICE,
+        title: 'Alice project',
+        approvalStatus: 'approved',
+        likes: 0,
+        comments: [],
+        updates: [],
+        xpMilestonesAwarded: [],
+      });
+      await setDoc(doc(db, 'writings', 'w-alice'), {
+        authorUid: ALICE,
+        title: 'Alice story',
+        body: 'text',
+        genre: 'poem',
+        displayName: 'Alice',
+        likes: 0,
+        comments: [],
+        approvalStatus: 'approved',
+        datePosted: '2026-01-01T00:00:00.000Z',
+      });
+    });
+
+  it('an author cannot upvote their own project', async () => {
+    await seedOwned();
+    await assertFails(
+      setDoc(doc(as(ALICE), 'votes', `${ALICE}_p-alice`), {
+        userId: ALICE,
+        projectId: 'p-alice',
+        createdAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it('another user can still vote on that project', async () => {
+    await seedOwned();
+    await assertSucceeds(
+      setDoc(doc(as(BOB), 'votes', `${BOB}_p-alice`), {
+        userId: BOB,
+        projectId: 'p-alice',
+        createdAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it('the paired like increment is rejected in the same batch for the author', async () => {
+    await seedOwned();
+    const db = as(ALICE);
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'votes', `${ALICE}_p-alice`), {
+      userId: ALICE,
+      projectId: 'p-alice',
+      createdAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'projects', 'p-alice'), { likes: 1 });
+    await assertFails(batch.commit());
+  });
+
+  it('an author cannot upvote their own writing', async () => {
+    await seedOwned();
+    await assertFails(
+      setDoc(doc(as(ALICE), 'litVotes', `${ALICE}_w-alice`), {
+        userId: ALICE,
+        writingId: 'w-alice',
+        createdAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it('another user can vote on that writing', async () => {
+    await seedOwned();
+    await assertSucceeds(
+      setDoc(doc(as(BOB), 'litVotes', `${BOB}_w-alice`), {
+        userId: BOB,
+        writingId: 'w-alice',
+        createdAt: serverTimestamp(),
+      })
+    );
   });
 });

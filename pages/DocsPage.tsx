@@ -36,7 +36,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { RANKS } from '../services/utils';
-import { CLIENT_XP_VALUES, CLIENT_XP_LIMITS } from '../services/xpClient';
+import { XP_VALUES as CLIENT_XP_VALUES, XP_LIMITS as CLIENT_XP_LIMITS } from '../shared/xpRules';
 import { ACTIVE_QUESTS } from '../shared/questsConfig';
 import { CONTRIBUTION_AREAS } from '../constants';
 import { usePageTitle } from '../utils/usePageTitle';
@@ -728,7 +728,7 @@ export const DocsPage: React.FC = () => {
 
       {/* ─── Mobile Collapsible Chapter Picker (Visible below lg) ─── */}
       <div className="lg:hidden sticky top-16 z-30 mb-6">
-        <div className="rounded-2xl bg-white/95 dark:bg-neutral-900/95 backdrop-blur-md border border-neutral-200/90 dark:border-neutral-800 shadow-card overflow-hidden">
+        <div className="rounded-2xl bg-white/95 dark:bg-neutral-900/95 border border-neutral-200/90 dark:border-neutral-800 shadow-card overflow-hidden">
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}

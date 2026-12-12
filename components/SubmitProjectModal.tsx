@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import {
   X,
   Upload,
@@ -436,7 +436,7 @@ export const SubmitProjectModal: React.FC<SubmitProjectModalProps> = ({ onClose,
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const inputStyles = "w-full px-3.5 py-2.5 border border-neutral-200 dark:border-neutral-700 rounded-xl focus:ring-2 focus:ring-gouni-primary/20 focus:border-gouni-primary/40 outline-none text-sm transition-all bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500";
+  const inputStyles = "w-full px-3.5 py-2.5 border border-neutral-200 dark:border-neutral-700 rounded-xl focus:ring-2 focus:ring-gouni-primary/20 focus:border-gouni-primary/40 outline-none text-sm transition bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500";
 
   return (
     <motion.div
@@ -444,7 +444,7 @@ export const SubmitProjectModal: React.FC<SubmitProjectModalProps> = ({ onClose,
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40"
       onClick={onClose}
     >
       <motion.div
@@ -549,7 +549,7 @@ export const SubmitProjectModal: React.FC<SubmitProjectModalProps> = ({ onClose,
                             type="button"
                             disabled={importingRepo}
                             onClick={() => handleImportFromGitHub(r.htmlUrl)}
-                            className="w-full text-left p-2.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/5 hover:border-white/20 transition-all cursor-pointer group"
+                            className="w-full text-left p-2.5 rounded-xl bg-white/5 hover:bg-white/15 border border-white/5 hover:border-white/20 transition cursor-pointer group"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-xs font-semibold text-white group-hover:text-emerald-300 transition-colors truncate">
@@ -788,7 +788,7 @@ export const SubmitProjectModal: React.FC<SubmitProjectModalProps> = ({ onClose,
                           key={area}
                           type="button"
                           onClick={() => toggleContributionArea(area)}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all border ${
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition border ${
                             selected
                               ? 'bg-emerald-700 dark:bg-emerald-600 text-white border-emerald-700 dark:border-emerald-600'
                               : 'bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700 hover:border-emerald-300 dark:hover:border-emerald-600'
@@ -855,7 +855,7 @@ export const SubmitProjectModal: React.FC<SubmitProjectModalProps> = ({ onClose,
           ) : (
             <div
               onClick={() => fileInputRef.current?.click()}
-              className="border-2 border-dashed border-neutral-200 dark:border-neutral-700 rounded-2xl p-8 flex flex-col items-center justify-center text-center bg-neutral-50/50 dark:bg-neutral-850/50 hover:bg-neutral-50 dark:hover:bg-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-600 transition-all cursor-pointer"
+              className="border-2 border-dashed border-neutral-200 dark:border-neutral-700 rounded-2xl p-8 flex flex-col items-center justify-center text-center bg-neutral-50/50 dark:bg-neutral-850/50 hover:bg-neutral-50 dark:hover:bg-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-600 transition cursor-pointer"
             >
               <div className="w-10 h-10 bg-neutral-100 dark:bg-neutral-800 rounded-xl flex items-center justify-center mb-3">
                 <Upload className="w-5 h-5 text-neutral-400 dark:text-neutral-500" />

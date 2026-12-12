@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { m as motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   CampaignConfig,
   CampaignSubmission,
@@ -395,7 +395,7 @@ export const CampaignHubModal: React.FC<CampaignHubModalProps> = ({
         </div>
         <div className="w-full h-2 bg-neutral-200 dark:bg-neutral-800 rounded-full overflow-hidden">
           <div
-            className="h-full bg-neutral-900 dark:bg-white rounded-full transition-all duration-500"
+            className="h-full bg-neutral-900 dark:bg-white rounded-full transition-[width] duration-500"
             style={{ width: `${campaignXpPercent}%` }}
           />
         </div>
@@ -526,7 +526,7 @@ export const CampaignHubModal: React.FC<CampaignHubModalProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+                className={`px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 transition flex items-center gap-2 whitespace-nowrap cursor-pointer ${
                   active
                     ? 'border-neutral-900 dark:border-white text-neutral-900 dark:text-white'
                     : 'border-transparent text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
@@ -564,7 +564,7 @@ export const CampaignHubModal: React.FC<CampaignHubModalProps> = ({
                     type="button"
                     onClick={handleConnectGitHub}
                     disabled={connectingGitHub}
-                    className="px-4 py-2.5 rounded-xl bg-white text-neutral-950 font-bold text-xs hover:bg-neutral-200 transition-all flex items-center gap-2 shrink-0 cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl bg-white text-neutral-950 font-bold text-xs hover:bg-neutral-200 transition flex items-center gap-2 shrink-0 cursor-pointer"
                   >
                     {connectingGitHub ? <Loader2 className="w-4 h-4 animate-spin" /> : <Github className="w-4 h-4" />}
                     Connect GitHub
@@ -632,7 +632,7 @@ export const CampaignHubModal: React.FC<CampaignHubModalProps> = ({
                   return (
                     <div
                       key={quest.id}
-                      className={`p-5 sm:p-6 rounded-2xl border transition-all space-y-5 ${
+                      className={`p-5 sm:p-6 rounded-2xl border transition space-y-5 ${
                         isCompleted
                           ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-800/70'
                           : 'bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 shadow-xs'
@@ -679,7 +679,7 @@ export const CampaignHubModal: React.FC<CampaignHubModalProps> = ({
                           type="button"
                           onClick={() => handleRunChecker(quest.id)}
                           disabled={isChecking}
-                          className="px-4 py-2.5 rounded-xl bg-neutral-950 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-neutral-950 font-extrabold text-xs transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-sm disabled:opacity-60"
+                          className="px-4 py-2.5 rounded-xl bg-neutral-950 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-neutral-950 font-extrabold text-xs transition flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-sm disabled:opacity-60"
                         >
                           {isChecking ? (
                             <>
@@ -709,7 +709,7 @@ export const CampaignHubModal: React.FC<CampaignHubModalProps> = ({
                                 href={res.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="p-2.5 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-amber-500/50 transition-all flex items-center justify-between gap-2 group"
+                                className="p-2.5 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-amber-500/50 transition flex items-center justify-between gap-2 group"
                               >
                                 <div className="min-w-0">
                                   <div className="text-xs font-bold text-neutral-900 dark:text-white truncate group-hover:text-amber-600 dark:group-hover:text-amber-400">
@@ -1027,7 +1027,7 @@ export const CampaignHubModal: React.FC<CampaignHubModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setTeamSize('solo')}
-                        className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        className={`p-3.5 rounded-xl border text-left transition cursor-pointer ${
                           teamSize === 'solo'
                             ? 'border-neutral-900 dark:border-white bg-neutral-900/5 dark:bg-white/10'
                             : 'border-neutral-200 dark:border-neutral-800'
@@ -1039,7 +1039,7 @@ export const CampaignHubModal: React.FC<CampaignHubModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setTeamSize('duo')}
-                        className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                        className={`p-3.5 rounded-xl border text-left transition cursor-pointer ${
                           teamSize === 'duo'
                             ? 'border-neutral-900 dark:border-white bg-neutral-900/5 dark:bg-white/10'
                             : 'border-neutral-200 dark:border-neutral-800'
@@ -1148,7 +1148,7 @@ export const CampaignHubModal: React.FC<CampaignHubModalProps> = ({
                   <button
                     type="submit"
                     disabled={submittingDesign}
-                    className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-extrabold text-sm shadow-md hover:brightness-105 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white font-extrabold text-sm shadow-md hover:brightness-105 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     {submittingDesign ? (
                       <>
@@ -1279,7 +1279,7 @@ export const CampaignHubModal: React.FC<CampaignHubModalProps> = ({
                                 disabled={!votingOpen || votingId === sub.id || sub.status === 'pending'}
                                 title={votingOpen ? undefined : 'Voting is closed'}
                                 onClick={() => handleVoteSubmission(sub.id)}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all disabled:cursor-not-allowed ${
+                                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition disabled:cursor-not-allowed ${
                                   votingOpen ? 'cursor-pointer' : 'opacity-70'
                                 } ${
                                   hasVoted

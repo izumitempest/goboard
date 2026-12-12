@@ -9,6 +9,7 @@ import {
 import { auth, db } from './firebase';
 import { GitHubProfileData } from '../types';
 import type { QuestId } from '../shared/questsConfig';
+import { XP_VALUES, XP_LIMITS } from '../shared/xpRules';
 
 export type XpEventType =
   | 'PROJECT_SUBMITTED'
@@ -56,31 +57,6 @@ export interface XpEventResponse {
   profile?: any;
   onboardingCompletedAt?: string;
 }
-
-export const CLIENT_XP_VALUES = {
-  SUBMIT_PROJECT: 50,
-  FIRST_PROJECT: 100,
-  PROJECT_APPROVED: 50,
-  RECEIVE_VOTE: 3,
-  VOTE_MILESTONE_10: 25,
-  VOTE_MILESTONE_50: 75,
-  LEAVE_COMMENT: 3,
-  RECEIVE_COMMENT: 5,
-  LOGIN_STREAK: 10,
-  GITHUB_CONNECT: 15,
-  GITHUB_ACTIVE_DAY: 15,
-  ONBOARDING_COMPLETE: 25,
-  QUEST_1_BABY_STEPS: 25,
-  QUEST_2_SHELL_BASICS: 50,
-  CAMPAIGN_SUBMISSION_APPROVED: 50,
-} as const;
-
-export const CLIENT_XP_LIMITS = {
-  MIN_ACCOUNT_AGE_DAYS: 7,
-  MIN_VOTES_FOR_XP: 3,
-  COMMENT_XP_DAILY_CAP: 25,
-  DAILY_XP_CAP: 200,
-} as const;
 
 // ─────────────────────────────────────────────────────────────
 // Server-authoritative XP reporting
@@ -503,7 +479,7 @@ export async function fetchAdminXpHistoryAudit(): Promise<{
     if (hasCompletedOnboarding) {
       addEvent({
         id: onboardingId,
-        amount: CLIENT_XP_VALUES.ONBOARDING_COMPLETE,
+        amount: XP_VALUES.ONBOARDING_COMPLETE,
         category: 'ONBOARDING',
         title: 'Completed Student Onboarding',
         detail: [u.department, u.academicLevel].filter(Boolean).join(' • ') || 'Profile setup completed',
@@ -521,7 +497,7 @@ export async function fetchAdminXpHistoryAudit(): Promise<{
       const ghHandle = u.githubProfile?.displayUsername || u.githubProfile?.username || u.githubUsernameLower || 'github';
       addEvent({
         id: ghConnectId,
-        amount: CLIENT_XP_VALUES.GITHUB_CONNECT,
+        amount: XP_VALUES.GITHUB_CONNECT,
         category: 'GITHUB',
         title: 'Connected GitHub Account',
         detail: `@${ghHandle}`,
@@ -546,7 +522,7 @@ export async function fetchAdminXpHistoryAudit(): Promise<{
       const firstProj = userProjects[0];
       addEvent({
         id: firstProjId,
-        amount: CLIENT_XP_VALUES.FIRST_PROJECT,
+        amount: XP_VALUES.FIRST_PROJECT,
         category: 'FIRST_PROJECT',
         title: 'First Project Milestone Bonus',
         detail: firstProj?.data?.title ? `Project: "${firstProj.data.title}"` : 'First showcase project',
@@ -560,7 +536,7 @@ export async function fetchAdminXpHistoryAudit(): Promise<{
       const submitId = `submit_${proj.id}`;
       addEvent({
         id: submitId,
-        amount: CLIENT_XP_VALUES.SUBMIT_PROJECT,
+        amount: XP_VALUES.SUBMIT_PROJECT,
         category: 'PROJECT_SUBMIT',
         title: 'Submitted Project',
         detail: proj.data.title || proj.id,
@@ -572,7 +548,7 @@ export async function fetchAdminXpHistoryAudit(): Promise<{
       if (proj.data.approvalStatus === 'approved' || existingLedgerIds.has(approveId)) {
         addEvent({
           id: approveId,
-          amount: CLIENT_XP_VALUES.PROJECT_APPROVED,
+          amount: XP_VALUES.PROJECT_APPROVED,
           category: 'PROJECT_APPROVE',
           title: 'Project Approved',
           detail: proj.data.title || proj.id,
@@ -593,7 +569,7 @@ export async function fetchAdminXpHistoryAudit(): Promise<{
 
       addEvent({
         id: wSubmitId,
-        amount: CLIENT_XP_VALUES.SUBMIT_PROJECT,
+        amount: XP_VALUES.SUBMIT_PROJECT,
         category: 'WRITING_SUBMIT',
         title: 'Submitted Lit Club Writing',
         detail: w.data.title || w.id,
@@ -609,7 +585,7 @@ export async function fetchAdminXpHistoryAudit(): Promise<{
       if (w.data.approvalStatus === 'approved' || isApproveCredited) {
         addEvent({
           id: wApproveId,
-          amount: CLIENT_XP_VALUES.PROJECT_APPROVED,
+          amount: XP_VALUES.PROJECT_APPROVED,
           category: 'WRITING_APPROVE',
           title: 'Lit Club Writing Approved',
           detail: w.data.title || w.id,
@@ -625,8 +601,8 @@ export async function fetchAdminXpHistoryAudit(): Promise<{
       const qLedgerId = `quest_${qId}_${uid}`;
       const amt =
         qId === 'quest_1_baby_steps'
-          ? CLIENT_XP_VALUES.QUEST_1_BABY_STEPS
-          : CLIENT_XP_VALUES.QUEST_2_SHELL_BASICS;
+          ? XP_VALUES.QUEST_1_BABY_STEPS
+          : XP_VALUES.QUEST_2_SHELL_BASICS;
       const qTitle =
         qId === 'quest_1_baby_steps'
           ? 'Completed Quest 1: Baby Steps in Git'
@@ -650,7 +626,7 @@ export async function fetchAdminXpHistoryAudit(): Promise<{
         const dateStr = lid.replace(`streak_${uid}_`, '');
         addEvent({
           id: lid,
-          amount: CLIENT_XP_VALUES.LOGIN_STREAK,
+          amount: XP_VALUES.LOGIN_STREAK,
           category: 'STREAK',
           title: '3-Day Login Streak Bonus',
           detail: `Streak milestone on ${dateStr}`,
@@ -661,7 +637,7 @@ export async function fetchAdminXpHistoryAudit(): Promise<{
         const dateStr = lid.replace(`github_${uid}_`, '');
         addEvent({
           id: lid,
-          amount: CLIENT_XP_VALUES.GITHUB_ACTIVE_DAY,
+          amount: XP_VALUES.GITHUB_ACTIVE_DAY,
           category: 'GITHUB',
           title: 'Active GitHub Coding Day',
           detail: `Public commits pushed on ${dateStr}`,
@@ -671,7 +647,7 @@ export async function fetchAdminXpHistoryAudit(): Promise<{
       } else if (lid.startsWith('cgive_')) {
         addEvent({
           id: lid,
-          amount: CLIENT_XP_VALUES.LEAVE_COMMENT,
+          amount: XP_VALUES.LEAVE_COMMENT,
           category: 'ENGAGEMENT',
           title: 'Posted Project Comment',
           detail: lid,
@@ -681,7 +657,7 @@ export async function fetchAdminXpHistoryAudit(): Promise<{
       } else if (lid.startsWith('campaign_approve_')) {
         addEvent({
           id: lid,
-          amount: CLIENT_XP_VALUES.CAMPAIGN_SUBMISSION_APPROVED,
+          amount: XP_VALUES.CAMPAIGN_SUBMISSION_APPROVED,
           category: 'PROJECT_APPROVE',
           title: 'Campaign Entry Approved',
           detail: lid,
@@ -696,7 +672,7 @@ export async function fetchAdminXpHistoryAudit(): Promise<{
         const p = projectsById.get(pid);
         addEvent({
           id: lid,
-          amount: CLIENT_XP_VALUES.SUBMIT_PROJECT,
+          amount: XP_VALUES.SUBMIT_PROJECT,
           category: 'PROJECT_SUBMIT',
           title: 'Submitted Project',
           detail: p?.data?.title || pid,
@@ -708,7 +684,7 @@ export async function fetchAdminXpHistoryAudit(): Promise<{
         const p = projectsById.get(pid);
         addEvent({
           id: lid,
-          amount: CLIENT_XP_VALUES.PROJECT_APPROVED,
+          amount: XP_VALUES.PROJECT_APPROVED,
           category: 'PROJECT_APPROVE',
           title: 'Project Approved',
           detail: p?.data?.title || pid,
