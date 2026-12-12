@@ -42,8 +42,11 @@ function mockRes() {
   return res;
 }
 
-const call = (body: any, method = 'POST') =>
-  handler({ method, headers: {}, body } as any, mockRes());
+async function call(body: any, method = 'POST') {
+  const res = mockRes();
+  await handler({ method, headers: {}, body } as any, res);
+  return res;
+}
 
 const goodContext = {
   readme: '# Shuttle Tracker\nReal-time campus shuttle ETAs for students.',
@@ -122,15 +125,17 @@ describe('api/insight action=describe', () => {
     expect(prompt).toContain('<readme>');
   });
 
-  it('returns 502 when the model output is unusable', async () => {
+  it('returns 503 with a try-again message when the model output is unusable', async () => {
     generateStructuredJson.mockResolvedValue('I cannot help with that.');
     const res = await call({ action: 'describe', repoFullName: 'a/b' });
-    expect(res.statusCode).toBe(502);
+    expect(res.statusCode).toBe(503);
+    expect(res.body.error).toMatch(/try again/i);
   });
 
-  it('returns 502 when the provider throws', async () => {
+  it('returns 503 with a try-again message when the provider fails', async () => {
     generateStructuredJson.mockRejectedValue(new Error('boom'));
     const res = await call({ action: 'describe', repoFullName: 'a/b' });
-    expect(res.statusCode).toBe(502);
+    expect(res.statusCode).toBe(503);
+    expect(res.body.error).toMatch(/try again/i);
   });
 });

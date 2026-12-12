@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { getRejectionDocsPath } from '../shared/rejectionReasons';
 import { Project, Comment, ProjectUpdate, ProjectStatus, GitHubPullRequestItem } from '../types';
 import { generateProjectInsight } from '../services/geminiService';
-import { fetchRepoPullRequests } from '../services/githubService';
+import { fetchRepoPullRequests, sameGitHubRepo } from '../services/githubService';
 import { getProjectBadges, formatDate } from '../services/utils';
 import { ArrowLeft, Github, Sparkles, Monitor, ChevronUp, AlertCircle, Trash2, X, GitPullRequest, GitMerge, GitFork, Star, RefreshCw, ExternalLink, CheckCircle2, Users, Handshake, Loader2 } from 'lucide-react';
 import { Button } from './Button';
@@ -84,6 +84,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   const [editedDemoUrl, setEditedDemoUrl] = useState(project.demoUrl || '');
   const [editedRepoUrl, setEditedRepoUrl] = useState(project.repoUrl || '');
   const [editedWebsiteUrl, setEditedWebsiteUrl] = useState(project.websiteUrl || '');
+  // The AI summary shown under Overview. The author can rewrite or clear it here.
+  const [editedSummary, setEditedSummary] = useState(project.summary || '');
   const [editedOpenToContributions, setEditedOpenToContributions] = useState(!!project.openToContributions);
   const [editedContributionAreas, setEditedContributionAreas] = useState<string[]>(project.contributionAreas || []);
   const [editedContributionNeedsNote, setEditedContributionNeedsNote] = useState(project.contributionNeedsNote || '');
@@ -132,11 +134,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
     .filter(p => p.category === project.category && p.id !== project.id)
     .slice(0, 3);
 
+  // Works signed-out too: the server answers with a saved insight (no model call)
+  // and only asks for sign-in when it would have to write a new one.
   const handleGenerateInsight = async () => {
-    if (!user) {
-      toast('Sign in to get AI insights on this project.', 'info');
-      return;
-    }
     setLoadingInsight(true);
     try {
       const data = await generateProjectInsight(project);
@@ -378,7 +378,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
     if (!user || user.uid !== authorUid) return;
     setIsProcessing(true);
     try {
-      const fields: { demoUrl?: string; websiteUrl?: string; imageUrl?: string } = {
+      const fields: { demoUrl?: string; websiteUrl?: string; imageUrl?: string; summary?: string } = {
         demoUrl: editedDemoUrl,
         websiteUrl: editedWebsiteUrl,
       };
@@ -391,6 +391,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       const trimmedRepoUrl = editedRepoUrl.trim();
       const areas = editedOpenToContributions ? editedContributionAreas : [];
       const needsNote = editedOpenToContributions && editedContributionNeedsNote.trim() ? editedContributionNeedsNote.trim() : undefined;
+
+      // A summary written for one repo must not stay on the project when it is
+      // linked to a different one. (The field is also cleared as soon as the repo
+      // is changed in the form; this covers links that don't parse.)
+      const repoChanged = !sameGitHubRepo(trimmedRepoUrl, project.repoUrl);
+      const summary = repoChanged ? '' : editedSummary.trim();
+      if (summary !== (project.summary || '')) fields.summary = summary;
 
       await updateProjectDetails(project.id, user.uid, fields);
       await updateProjectCollaborationSettings(project.id, user.uid, {
@@ -758,12 +765,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             </div>
             <p className="text-[15px] text-neutral-700 dark:text-neutral-300 whitespace-pre-line leading-relaxed">{project.description}</p>
             {project.summary && (
-              <div className="mt-4 rounded-xl border border-violet-200/70 dark:border-violet-900/50 bg-violet-50/60 dark:bg-violet-500/5 px-4 py-3">
-                <div className="flex items-center gap-1.5 mb-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-violet-500" />
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-violet-600 dark:text-violet-300">AI Summary</span>
-                </div>
-                <p className="text-[13px] text-neutral-700 dark:text-neutral-300 leading-relaxed">{project.summary}</p>
+              <div className="mt-5">
+                {/* Usually started from an AI draft, but the author can rewrite it, so it isn't labelled "AI". */}
+                <div className="text-[11px] font-bold text-neutral-400 uppercase tracking-wider mb-1.5">Summary</div>
+                <p className="text-[14px] text-neutral-700 dark:text-neutral-300 whitespace-pre-line leading-relaxed">{project.summary}</p>
               </div>
             )}
           </div>
@@ -800,9 +805,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 </div>
                 <span className="text-[13px] font-bold text-neutral-900 dark:text-white">AI Analysis</span>
               </div>
-              {!insight && (
+              {(!insight || insight.stale) && (
                 <Button size="sm" onClick={handleGenerateInsight} isLoading={loadingInsight} variant="primary" className="rounded-xl">
-                  Generate
+                  {insight?.stale ? 'Refresh' : 'Generate'}
                 </Button>
               )}
             </div>
@@ -821,6 +826,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   <div className="text-[11px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider mb-1">Suggestion</div>
                   <p className="text-[14px] text-neutral-600 dark:text-neutral-300 italic leading-relaxed">"{insight.suggestion}"</p>
                 </div>
+                {(insight.stale || insight.generatedAt) && (
+                  <p className="text-[11px] text-neutral-400 dark:text-neutral-500">
+                    {insight.stale
+                      ? 'Written for an earlier version of this project. It could not be refreshed just now.'
+                      : `Written by AI on ${new Date(insight.generatedAt as string).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}.`}
+                  </p>
+                )}
               </div>
             ) : (
               <p className="text-[13px] text-neutral-400 dark:text-neutral-500">
@@ -941,6 +953,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   setEditedDemoUrl(project.demoUrl || '');
                   setEditedRepoUrl(project.repoUrl || '');
                   setEditedWebsiteUrl(project.websiteUrl || '');
+                  setEditedSummary(project.summary || '');
                   setEditedOpenToContributions(!!project.openToContributions);
                   setEditedContributionAreas(project.contributionAreas || []);
                   setEditedContributionNeedsNote(project.contributionNeedsNote || '');
@@ -1429,7 +1442,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 <input
                   type="url"
                   value={editedRepoUrl}
-                  onChange={(e) => setEditedRepoUrl(e.target.value)}
+                  onChange={(e) => {
+                    setEditedRepoUrl(e.target.value);
+                    // Changing the linked repo drops a summary that was written for the old one.
+                    if (!sameGitHubRepo(e.target.value, project.repoUrl)) setEditedSummary('');
+                  }}
                   placeholder="https://github.com/username/repo"
                   className="w-full px-3.5 py-2.5 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 rounded-xl focus:ring-2 focus:ring-gouni-primary/20 focus:border-gouni-primary/40 outline-none text-sm transition"
                 />
@@ -1455,6 +1472,26 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   placeholder="https://example.com"
                   className="w-full px-3.5 py-2.5 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 rounded-xl focus:ring-2 focus:ring-gouni-primary/20 focus:border-gouni-primary/40 outline-none text-sm transition"
                 />
+              </div>
+
+              <div>
+                <label htmlFor="edit-project-summary" className="block text-[13px] font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                  Summary <span className="text-neutral-400 dark:text-neutral-500 font-normal">(optional)</span>
+                </label>
+                <textarea
+                  id="edit-project-summary"
+                  value={editedSummary}
+                  onChange={(e) => setEditedSummary(e.target.value)}
+                  rows={4}
+                  maxLength={1200}
+                  placeholder="A short paragraph shown under Overview on your project's page. Leave blank to hide it."
+                  className="w-full px-3.5 py-2.5 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 rounded-xl focus:ring-2 focus:ring-gouni-primary/20 focus:border-gouni-primary/40 outline-none text-sm transition resize-y"
+                />
+                {project.summary && !editedSummary && (
+                  <p className="mt-1 text-[11px] text-neutral-400 dark:text-neutral-500">
+                    Saving will remove the summary from your project page.
+                  </p>
+                )}
               </div>
 
               {/* Open to Contributions Toggle */}

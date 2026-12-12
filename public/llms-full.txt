@@ -100,13 +100,15 @@ Your payout bank details (Bank Name, 10-digit Account Number, and Account Name) 
 - Inappropriate content or committed API keys/passwords.
 
 ### AI Project Insight & Drafts
-Every project page includes an on-demand AI Project Insight (`/api/insight`). Clicking "Generate AI Insight" evaluates the project and returns:
+Every project page has an AI Project Insight (`/api/insight`). Clicking "Generate" evaluates the project and returns:
 1. **Technical Review**: Architecture and stack choices for the problem domain.
 2. **Potential Impact**: How the project benefits students, faculty, or real users.
 3. **Growth Suggestion**: Actionable next technical step or improvement.
 
-The submission form can also **Draft with AI**: the server reads the linked GitHub repo's README and returns a short `description` (cards and form) and a longer `summary` (public project page), both editable before submit. The draft endpoint requires a signed-in user (Bearer token) and is rate-limited per user.
-*Note: AI output is advisory and editable; it does not alter student XP or lecturer marks. The AI provider defaults to Groq when `GROQ_API_KEY` is set, otherwise Gemini.*
+An insight is written once per project and saved (`projectInsights/{projectId}`, keyed by a hash of the project's title, description and tech stack). The model is called again only after one of those changes. Until then every visitor, signed in or not, gets the saved copy without a model call. Writing a new insight needs a signed-in account and is rate-limited per user; the server reads the project itself, so the request carries only the project id. If the model is unavailable, a previously saved insight is shown (marked as written for an earlier version) or the page asks you to try again later.
+
+The submission form can also **Draft with AI**: only when the student clicks the button, the server reads the linked GitHub repo's README and returns a short `description` (cards and form) and a longer `summary` (public project page). Both appear in the form to be edited or cleared before submitting, the summary is optional, and a draft never replaces text typed while it was being written. The draft endpoint requires a signed-in user and is rate-limited per user.
+*Note: AI output is advisory and editable; it does not alter student XP or lecturer marks. AI runs on Groq. Gemini is used only when `AI_PROVIDER=gemini` is set explicitly — it is never a fallback — and a failed call is not retried on another provider.*
 
 ---
 
@@ -378,7 +380,7 @@ Admins (`isAdmin: true`) have access to `/admin` with dedicated management tabs:
 - **Auth**: Firebase Authentication (Google OAuth, GitHub OAuth, Email/Password).
 - **Database**: Cloud Firestore with atomic transactions and declarative security rules.
 - **Serverless API**: Vercel Serverless Functions (`/api/xp-event`, `/api/quest-check`, `/api/insight`, `/api/docs`).
-- **AI**: Groq (OpenAI-compatible chat completions) or Google Gemini API (`@google/genai`); selected via `AI_PROVIDER` / `GROQ_API_KEY` / `GEMINI_API_KEY`. Groq is the default when `GROQ_API_KEY` is set; models overridable via `GROQ_MODEL` / `GEMINI_MODEL`.
+- **AI**: Groq (OpenAI-compatible chat completions) when `GROQ_API_KEY` is set; Google Gemini API (`@google/genai`) only when `AI_PROVIDER=gemini` is set explicitly. No silent fallback between them. Models overridable via `GROQ_MODEL` / `GEMINI_MODEL`.
 
 ### Local Development Setup
 ```bash

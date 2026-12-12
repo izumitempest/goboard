@@ -1099,7 +1099,7 @@ export const DocsPage: React.FC = () => {
                   AI Project Insight &amp; Drafts
                 </h3>
                 <p>
-                  Every project detail page includes an on-demand <strong>AI Project Insight</strong> (<code className="font-mono">/api/insight</code>). Clicking <strong>Generate AI Insight</strong> analyzes the project&rsquo;s title, description, category, and tech stack to return three structured sections. The submission form can also <strong>Draft with AI</strong>: the server reads your repo&rsquo;s README and proposes a description (cards) and a longer summary (public page), both editable before you submit. AI calls run on Groq by default, falling back to Gemini.
+                  Every project detail page includes an on-demand <strong>AI Project Insight</strong> (<code className="font-mono">/api/insight</code>). Clicking <strong>Generate AI Insight</strong> analyzes the project&rsquo;s title, description, category, and tech stack to return three structured sections. An insight is written once per project and saved, so it costs a model call only the first time (or after the project&rsquo;s title, description or tech stack changes); after that anyone, signed in or not, sees the saved copy. Writing a new one needs a signed-in account and is rate-limited. The submission form also has <strong>Draft with AI</strong>: click it and the server reads your linked repo&rsquo;s README and proposes a description and a longer summary. Both are yours to edit before you submit, the summary is optional, and nothing is drafted until you ask. AI calls run on Groq; Gemini is used only when the deployment sets <code className="font-mono">AI_PROVIDER=gemini</code>.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="p-3.5 rounded-xl bg-neutral-50 dark:bg-neutral-950/60 border border-neutral-200/80 dark:border-neutral-800">
@@ -2133,7 +2133,7 @@ npm install
 # VITE_FIREBASE_APP_ID
 # VITE_CLOUDINARY_CLOUD_NAME
 # VITE_CLOUDINARY_UPLOAD_PRESET
-# GROQ_API_KEY (preferred) or GEMINI_API_KEY
+# GROQ_API_KEY (Gemini only if AI_PROVIDER=gemini is set too)
 # FIREBASE_SERVICE_ACCOUNT_KEY
 
 # 3. Start the Vite dev server and type-check build

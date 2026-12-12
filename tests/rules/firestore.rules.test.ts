@@ -714,3 +714,75 @@ describe('self-votes', () => {
     );
   });
 });
+
+describe('AI insights (projectInsights)', () => {
+  const insight = {
+    review: 'A clear pipeline.',
+    impact: 'Students wait less.',
+    suggestion: 'Cache the timetable.',
+    model: 'llama-3.3-70b-versatile',
+    provider: 'groq',
+    contentHash: 'abc123',
+    generatedAt: '2026-12-12T09:00:00.000Z',
+  };
+
+  const seedInsight = async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'projectInsights', 'p1'), insight);
+    });
+  };
+
+  it('anyone can read a saved insight, signed in or not', async () => {
+    await seedInsight();
+    await assertSucceeds(getDoc(doc(anon(), 'projectInsights', 'p1')));
+    await assertSucceeds(getDoc(doc(as(BOB), 'projectInsights', 'p1')));
+  });
+
+  it('students cannot create, change or delete one', async () => {
+    await seedInsight();
+    await assertFails(setDoc(doc(as(ALICE), 'projectInsights', 'p2'), insight));
+    await assertFails(updateDoc(doc(as(ALICE), 'projectInsights', 'p1'), { review: 'Changed.' }));
+    await assertFails(deleteDoc(doc(as(ALICE), 'projectInsights', 'p1')));
+  });
+
+  it('not even an admin can: only the server (Admin SDK) writes them', async () => {
+    await seedInsight();
+    await assertFails(setDoc(doc(as(ADMIN), 'projectInsights', 'p2'), insight));
+    await assertFails(updateDoc(doc(as(ADMIN), 'projectInsights', 'p1'), { review: 'Changed.' }));
+    await assertFails(deleteDoc(doc(as(ADMIN), 'projectInsights', 'p1')));
+  });
+});
+
+describe('project summary', () => {
+  const newProject = (extra: Record<string, unknown> = {}) => ({
+    authorUid: ALICE,
+    title: 'Shuttle Tracker',
+    approvalStatus: 'pending',
+    likes: 0,
+    comments: [],
+    updates: [],
+    ...extra,
+  });
+
+  it('an author can submit a project with a summary', async () => {
+    await assertSucceeds(
+      setDoc(doc(as(ALICE), 'projects', 'with-summary'), newProject({ summary: 'Tracks campus shuttles in real time.' }))
+    );
+  });
+
+  it('a summary has to be text of a reasonable length', async () => {
+    await assertFails(setDoc(doc(as(ALICE), 'projects', 'too-long'), newProject({ summary: 'x'.repeat(2001) })));
+    await assertFails(setDoc(doc(as(ALICE), 'projects', 'not-text'), newProject({ summary: 42 })));
+  });
+
+  it('an author can rewrite or clear the summary later; nobody else can', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'projects', 'summary-edit'), newProject({ approvalStatus: 'approved' }));
+    });
+    const db = as(ALICE);
+    await assertSucceeds(updateDoc(doc(db, 'projects', 'summary-edit'), { summary: 'Rewritten.' }));
+    await assertSucceeds(updateDoc(doc(db, 'projects', 'summary-edit'), { summary: '' }));
+    await assertFails(updateDoc(doc(db, 'projects', 'summary-edit'), { summary: 'x'.repeat(2001) }));
+    await assertFails(updateDoc(doc(as(BOB), 'projects', 'summary-edit'), { summary: 'Not mine.' }));
+  });
+});

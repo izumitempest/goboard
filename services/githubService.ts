@@ -89,6 +89,16 @@ export function parseGitHubRepoUrl(input: string): { owner: string; repo: string
 }
 
 /**
+ * Whether two GitHub links point at the same repository. False when either one
+ * isn't a repository link (yet), so a half-typed URL counts as "a different repo".
+ */
+export function sameGitHubRepo(a?: string | null, b?: string | null): boolean {
+  const pa = a ? parseGitHubRepoUrl(a) : null;
+  const pb = b ? parseGitHubRepoUrl(b) : null;
+  return !!pa && !!pb && pa.owner.toLowerCase() === pb.owner.toLowerCase() && pa.repo.toLowerCase() === pb.repo.toLowerCase();
+}
+
+/**
  * Fetches a user's GitHub profile, public repositories, language breakdown,
  * and 30-day coding activity (commits & active coding days).
  */

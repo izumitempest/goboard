@@ -1,44 +1,66 @@
 import { Project, GeminiInsight } from "../types";
 import { auth } from "./firebase";
 
-export const generateProjectInsight = async (project: Project): Promise<GeminiInsight> => {
-  try {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-    const currentUser = auth.currentUser;
-    if (currentUser) {
+/** An AI endpoint failure, with the status the server answered with (0 when it couldn't be reached). */
+export class AiRequestError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'AiRequestError';
+    this.status = status;
+  }
+}
+
+/**
+ * POSTs to /api/insight and returns the parsed body, or throws an AiRequestError
+ * carrying the server's message. Signed-in users send their ID token; signed-out
+ * callers go without one, which the server accepts when it already has a saved
+ * answer. Nothing here invents a fallback text: when the AI doesn't answer, the
+ * caller is told so and can show the server's "try again" message.
+ */
+async function postToAi(payload: Record<string, unknown>): Promise<any> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const currentUser = auth.currentUser;
+  if (currentUser) {
+    try {
       headers.Authorization = `Bearer ${await currentUser.getIdToken()}`;
+    } catch {
+      // No fresh token (e.g. offline): send the request without one.
     }
-    const response = await fetch('/api/insight', {
+  }
+
+  let response: Response;
+  try {
+    response = await fetch('/api/insight', {
       method: 'POST',
       headers,
-      body: JSON.stringify({
-        title: project.title,
-        description: project.description,
-        techStack: project.techStack,
-        category: project.category,
-      }),
+      body: JSON.stringify(payload),
     });
-
-    if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      const error = new Error(err.error || `HTTP ${response.status}`) as Error & { status?: number };
-      error.status = response.status;
-      throw error;
-    }
-
-    const data = await response.json();
-    return data as GeminiInsight;
-  } catch (error: any) {
-    // Auth/rate-limit failures must surface to the caller so the UI can say so,
-    // instead of silently showing the canned fallback.
-    if (error?.status === 401 || error?.status === 429) throw error;
-    console.error("Gemini Insight Error:", error);
-    return {
-      review: "Our AI analyst is currently offline. Great job on the project though!",
-      impact: "This project likely addresses a key problem in its domain.",
-      suggestion: "Consider documenting your API endpoints for better developer experience."
-    };
+  } catch {
+    throw new AiRequestError('Could not reach the AI service. Check your connection and try again.', 0);
   }
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new AiRequestError(
+      typeof data?.error === 'string' ? data.error : `The AI service did not answer (HTTP ${response.status}).`,
+      response.status
+    );
+  }
+  return data;
+}
+
+/**
+ * The AI insight for a project. Only the project id is sent: the server reads the
+ * project itself, reuses a saved insight while the project hasn't changed, and
+ * otherwise writes one (which needs a signed-in user).
+ */
+export const generateProjectInsight = async (project: Pick<Project, 'id'>): Promise<GeminiInsight> => {
+  const data = await postToAi({ projectId: project.id });
+  if (typeof data?.review !== 'string' || typeof data?.impact !== 'string' || typeof data?.suggestion !== 'string') {
+    throw new AiRequestError('The AI returned an incomplete insight. Please try again.', 502);
+  }
+  return data as GeminiInsight;
 };
 
 export interface ProjectSummaryDraft {
@@ -51,39 +73,21 @@ export interface ProjectSummaryDraft {
 /**
  * Ask the server to draft a project description + summary from the repo behind
  * `repoFullName` (e.g. "gouni/shuttle-tracker"). Requires a signed-in user;
- * throws an Error with a user-presentable message on failure.
+ * throws an AiRequestError with a user-presentable message on failure.
  */
 export const generateProjectSummary = async (input: {
   repoFullName: string;
   title?: string;
   techStack?: string;
 }): Promise<ProjectSummaryDraft> => {
-  const currentUser = auth.currentUser;
-  if (!currentUser) {
-    throw new Error('Sign in to draft a description with AI.');
-  }
-
-  const idToken = await currentUser.getIdToken();
-  const response = await fetch('/api/insight', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${idToken}`,
-    },
-    body: JSON.stringify({
-      action: 'describe',
-      repoFullName: input.repoFullName,
-      title: input.title || '',
-      techStack: input.techStack || '',
-    }),
+  const data = await postToAi({
+    action: 'describe',
+    repoFullName: input.repoFullName,
+    title: input.title || '',
+    techStack: input.techStack || '',
   });
-
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(data?.error || `AI draft failed (HTTP ${response.status}).`);
-  }
   if (typeof data?.description !== 'string' || typeof data?.summary !== 'string') {
-    throw new Error('The AI returned an incomplete draft. Please try again.');
+    throw new AiRequestError('The AI returned an incomplete draft. Please try again.', 502);
   }
   return { description: data.description, summary: data.summary };
 };

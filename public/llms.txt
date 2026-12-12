@@ -26,7 +26,7 @@
 - **Campaigns**: Admins publish campaigns (brief, rubric, rewards, dates, XP requirement, solo/duo rules) from an in-app editor. Entries open and close on the published dates; voting locks once entries close. The current campaign, if any, is in `activeCampaign` at `/api/docs`. Season 1 opened with the GoUni Prayer Book Redesign.
 - **Lit Club (coming soon)**: A cross-faculty showcase for short stories, poetry and technical essays. Not open yet; `/lit-club` shows a coming-soon page until launch.
 - **Student Wallet & GoCoins (GC)**: Campus rewards balance eligible for seasonal Nigerian Naira (NGN) transfers upon admin verification of GoUni Student ID cards.
-- **AI Project Descriptions & Insights**: AI-drafted descriptions and summaries at submission time ("Draft with AI"), plus on-demand analysis of architecture, impact, and growth suggestions. Runs on Groq (default) or Google Gemini.
+- **AI Project Descriptions & Insights**: AI-drafted descriptions and summaries at submission time ("Draft with AI", only when the student clicks it), plus an analysis of architecture, impact, and growth suggestions that is written once per project, saved, and reused until the project changes. Runs on Groq; Gemini only when `AI_PROVIDER=gemini` is set (never as a fallback).
 
 ## Key URLs & Platform Endpoints
 
@@ -43,7 +43,7 @@
 
 - `POST /api/xp-event`: Server-authoritative, idempotent XP reporter. Requires Firebase Auth Bearer token.
 - `POST /api/quest-check`: Real-time GitHub inspection engine for Genesis Quests and campaign repository validation.
-- `POST /api/insight`: AI architectural analysis (`action` omitted) and AI description drafting (`action: "describe"`, Bearer auth required). Also used by the submission form's Draft with AI button.
+- `POST /api/insight`: with `{ projectId }`, returns a project's saved AI insight (public, no model call) or writes one (signed-in, rate-limited). With `{ action: "describe", repoFullName }`, drafts a description and summary from a repo's README (signed-in, rate-limited).
 - `POST /api/project-availability`: Verifies project title uniqueness.
 - `POST /api/claim-handle`: Claims a public profile handle (`/u/{handle}`) for the signed-in user.
 - `GET /api/stats`: Aggregate platform statistics (no personal data).

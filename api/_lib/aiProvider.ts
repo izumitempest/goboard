@@ -4,12 +4,17 @@
 //   - Groq   (OpenAI-compatible chat completions, https://api.groq.com/openai)
 //   - Google Gemini (@google/genai)
 //
-// Selection is env-driven so the same codebase runs against either provider:
-//   1. AI_PROVIDER=groq|gemini wins when set.
-//   2. Otherwise Groq is used when GROQ_API_KEY is set (it's the cheaper, faster
-//      default for this app's prompts).
-//   3. Otherwise Gemini when GEMINI_API_KEY (or legacy API_KEY) is set.
-//   4. Otherwise the provider is "none" and callers should return 503.
+// Selection is env-driven:
+//   1. AI_PROVIDER=gemini uses Gemini. It is the only way to reach it: Gemini is
+//      never a fallback, so a missing or expired Groq key cannot quietly move
+//      traffic back to the paid provider.
+//   2. AI_PROVIDER=groq uses Groq.
+//   3. With nothing set, Groq is used when GROQ_API_KEY is present.
+//   4. Anything else (other value, or the chosen provider's key missing) resolves
+//      to "none" and callers should return 503.
+//
+// A call is made on exactly one provider. A failure is reported to the caller;
+// it is never retried on another provider.
 //
 // Models are overridable with GROQ_MODEL / GEMINI_MODEL.
 
@@ -50,8 +55,10 @@ export function resolveAiProvider(env: NodeJS.ProcessEnv = process.env): AiProvi
   };
 
   if (explicit === 'groq' || explicit === 'gemini') return pick(explicit);
-  // No explicit preference: prefer Groq (owner's stated default), fall back to Gemini.
-  return pick('groq') ?? pick('gemini');
+  // An unrecognised AI_PROVIDER is a misconfiguration: don't guess a provider.
+  if (explicit) return null;
+  // Nothing chosen explicitly: Groq when its key is there. No silent Gemini fallback.
+  return pick('groq');
 }
 
 const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';

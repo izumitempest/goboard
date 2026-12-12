@@ -62,6 +62,7 @@ import {
   CampaignSubmission,
 } from '../types';
 import { generateSlug, cleanOldFirebaseUrl, getRank } from './utils';
+import { projectFromStoredFields } from './projectMapper';
 import { keepMentionsInText, nameSearchPrefixes } from '../utils/mentions';
 import { STATUS_CONFIG } from '../constants';
 import { fetchGitHubRepoMetadata, parseGitHubRepoUrl } from './githubService';
@@ -172,47 +173,11 @@ function tsToISO(ts: any): string {
 
 /** A project from its raw stored fields (e.g. the copy api/render.ts sends with the page). */
 export function projectFromData(id: string, data: any): Project {
-  return projectFromDoc({ id, data: () => data });
+  return projectFromStoredFields(id, data);
 }
 
 function projectFromDoc(docSnap: any): Project {
-  const d = docSnap.data();
-  return {
-    id: docSnap.id,
-    slug: d.slug,
-    title: d.title || '',
-    description: d.description || '',
-    studentName: d.studentName || '',
-    displayName: d.displayName || d.studentName || '',
-    level: d.level || '',
-    category: d.category || 'Web Development',
-    techStack: d.techStack || [],
-    imageUrl: cleanOldFirebaseUrl(d.imageUrl) || '',
-    screenshots: (d.screenshots || []).map(cleanOldFirebaseUrl).filter(Boolean) as string[],
-    likes: d.likes || 0,
-    demoUrl: d.demoUrl || undefined,
-    repoUrl: d.repoUrl || undefined,
-    websiteUrl: d.websiteUrl || undefined,
-    datePosted: tsToISO(d.datePosted),
-    comments: d.comments || [],
-    status: d.status || 'idea',
-    updates: d.updates || [],
-    // Firestore-specific fields passed through
-    ...(d.authorUid && { authorUid: d.authorUid }),
-    ...(d.approvalStatus && { approvalStatus: d.approvalStatus }),
-    ...(d.rejectionReason && { rejectionReason: d.rejectionReason }),
-    ...(d.rejectionCode && { rejectionCode: d.rejectionCode }),
-    ...(d.rejectedAt && { rejectedAt: d.rejectedAt }),
-    ...(d.resubmittedAt && { resubmittedAt: d.resubmittedAt }),
-    ...(d.isSuspended && { isSuspended: d.isSuspended }),
-    ...(d.suspendedBy && { suspendedBy: d.suspendedBy }),
-    ...(d.suspendedAt && { suspendedAt: d.suspendedAt }),
-    ...(d.suspensionReason && { suspensionReason: d.suspensionReason }),
-    ...(d.openToContributions !== undefined && { openToContributions: Boolean(d.openToContributions) }),
-    ...(Array.isArray(d.contributionAreas) && { contributionAreas: d.contributionAreas }),
-    ...(d.githubMeta && { githubMeta: d.githubMeta }),
-    ...(Array.isArray(d.contributorUids) && { contributorUids: d.contributorUids }),
-  } as Project & { authorUid?: string; approvalStatus?: string };
+  return projectFromStoredFields(docSnap.id, docSnap.data());
 }
 
 export async function getProjectById(projectId: string): Promise<Project | null> {
@@ -1025,7 +990,7 @@ export async function updateProjectDescription(
 export async function updateProjectDetails(
   projectId: string,
   userId: string,
-  fields: { demoUrl?: string; websiteUrl?: string; imageUrl?: string }
+  fields: { demoUrl?: string; websiteUrl?: string; imageUrl?: string; summary?: string }
 ): Promise<void> {
   const projectRef = doc(db, 'projects', projectId);
   const projectSnap = await getDoc(projectRef);

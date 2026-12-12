@@ -190,7 +190,7 @@ export default async function handler(req: any, res: any) {
       { path: '/api/docs', method: 'GET', description: 'Machine-readable documentation (JSON or Markdown)' },
       { path: '/api/xp-event', method: 'POST', description: 'Server-authoritative idempotent XP event reporter' },
       { path: '/api/quest-check', method: 'POST', description: 'Automated GitHub test grader for Genesis Quests' },
-      { path: '/api/insight', method: 'POST', description: 'Google Gemini 2.5 Flash architectural project analyzer' },
+      { path: '/api/insight', method: 'POST', description: 'AI project insight: returns the saved insight for { projectId }, or writes one for signed-in users (Groq; Gemini only when AI_PROVIDER=gemini). Also drafts descriptions with { action: "describe", repoFullName }' },
       { path: '/api/project-availability', method: 'POST', description: 'Unique project title and slug validation' },
       { path: '/api/track', method: 'POST', description: 'First-party, anonymous visit counter for /stats (daily totals only)' },
     ],

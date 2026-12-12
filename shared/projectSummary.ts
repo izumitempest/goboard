@@ -43,6 +43,11 @@ const clamp = (text: string, max: number): string => {
   return cut.replace(/[\s,.;:–—-]+$/, '') + '…';
 };
 
+/** Clean text that came out of the model: ANSI/control characters stripped, whitespace collapsed, length clamped. */
+export function cleanModelText(text: string, max: number): string {
+  return clamp(collapse(stripControlChars(text)), max);
+}
+
 /** Strip control characters and cap length of free text that ends up in the prompt. */
 export function sanitizePromptField(value: unknown, maxLength = 500): string {
   if (typeof value !== 'string') return '';
@@ -91,7 +96,7 @@ export function buildProjectSummaryPrompt(input: ProjectSummaryInput): string {
   return parts.join('\n');
 }
 
-const extractJsonObject = (text: string): string | null => {
+export const extractJsonObject = (text: string): string | null => {
   const trimmed = text.trim();
   // Direct parse first (responseMimeType should guarantee pure JSON).
   if (trimmed.startsWith('{')) return trimmed;
@@ -140,8 +145,8 @@ export function parseProjectSummaryResponse(text: string): ProjectSummary | null
   const rawSummary = (parsed as Record<string, unknown>).summary;
   if (typeof rawDescription !== 'string' || typeof rawSummary !== 'string') return null;
 
-  const description = clamp(collapse(stripControlChars(rawDescription)), PROJECT_DESCRIPTION_LIMIT);
-  const summary = clamp(collapse(stripControlChars(rawSummary)), PROJECT_SUMMARY_LIMIT);
+  const description = cleanModelText(rawDescription, PROJECT_DESCRIPTION_LIMIT);
+  const summary = cleanModelText(rawSummary, PROJECT_SUMMARY_LIMIT);
   if (description.length < PROJECT_SUMMARY_MIN_DESCRIPTION) return null;
   if (!summary) return null;
 

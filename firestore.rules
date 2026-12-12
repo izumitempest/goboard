@@ -239,6 +239,12 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys();
     }
 
+    // A project's optional summary is free text written by its author.
+    function summaryFieldOk() {
+      return !('summary' in request.resource.data) ||
+        (request.resource.data.summary is string && request.resource.data.summary.size() <= 2000);
+    }
+
     // ── Projects ──
 
     match /projects/{projectId} {
@@ -254,7 +260,8 @@ service cloud.firestore {
         request.resource.data.approvalStatus == 'pending' &&
         request.resource.data.likes == 0 &&
         request.resource.data.comments.size() == 0 &&
-        request.resource.data.updates.size() == 0;
+        request.resource.data.updates.size() == 0 &&
+        summaryFieldOk();
 
       allow update: if isSignedIn() && (
         isAdmin() ||
@@ -275,7 +282,8 @@ service cloud.firestore {
             'rejectionCode',
             'rejectedAt',
             'resubmittedAt'
-          ])
+          ]) &&
+          summaryFieldOk()
         ) ||
 
         // Author sending their own rejected (not suspended) project back for review
@@ -498,6 +506,15 @@ service cloud.firestore {
 
     match /xpDaily/{dailyId} {
       allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow write: if false;
+    }
+
+    // ── AI insights (server-written) ──
+    // One insight per version of a project, written by /api/insight. Insights only
+    // exist for approved projects, which are public already, so anyone may read
+    // one; only the server (Admin SDK) writes.
+    match /projectInsights/{projectId} {
+      allow read: if true;
       allow write: if false;
     }
 
